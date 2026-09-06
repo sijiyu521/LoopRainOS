@@ -26,9 +26,6 @@ const api = {
   changeUsername(username) {
     return request.put({ url: `${API_BASE}/auth/username`, data: { username } })
   },
-  setPassword(password) {
-    return request.put({ url: `${API_BASE}/auth/password/set`, data: { password } })
-  },
   changeAvatar(avatar) {
     return request.put({ url: `${API_BASE}/auth/avatar`, data: { avatar } })
   },

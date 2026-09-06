@@ -14,6 +14,8 @@
         <WindowFolder v-if="item.type==='explorer'" :uuid='item.uuid' :startpos_x="item.spx" :startpos_y="item.spy" :filemap="desktopMap" :openpath="item.openpath" :zindex="item.zindex" :minimized="item.minimized"/>
         <WindowBrowser v-if="item.type==='browser'" :uuid='item.uuid' :startpos_x="item.spx" :startpos_y="item.spy" :zindex="item.zindex" :default_width="item.default_width" :minimized="item.minimized" :initial_src="item.initial_src" :initial_title="item.initial_title"/>
         <WindowVSCode v-if="item.type==='vscode'" :uuid='item.uuid' :startpos_x="item.spx" :startpos_y="item.spy" :zindex="item.zindex" :filesrc="item.filesrc" :filename="item.filename" :size="item.size" :minimized="item.minimized"/>
+        <WindowImageViewer v-if="item.type==='image'" :uuid='item.uuid' :startpos_x='item.spx' :startpos_y='item.spy' :zindex='item.zindex' :filesrc='item.filesrc' :filename='item.filename' :size='item.size' :default_width='item.default_width' :default_height='item.default_height' :minimized='item.minimized'/>
+        <WindowMediaPlayer v-if="item.type==='media'" :uuid='item.uuid' :startpos_x='item.spx' :startpos_y='item.spy' :zindex='item.zindex' :filesrc='item.filesrc' :filename='item.filename' :size='item.size' :default_width='item.default_width' :default_height='item.default_height' :minimized='item.minimized'/>
         <WindowMusic v-if="item.type==='music'" :uuid='item.uuid' :startpos_x="item.spx" :startpos_y="item.spy" :zindex="item.zindex" :default_width="item.default_width" :default_height="item.default_height" :fixedsize="item.fixedsize" :minimized="item.minimized"/>
         <WindowSetting v-if="item.type==='settings'" :uuid='item.uuid' :startpos_x="item.spx" :startpos_y="item.spy" :zindex="item.zindex" :minimized="item.minimized"/>
         <WindowTerminal v-if="item.type==='terminal'" :uuid='item.uuid' :startpos_x="item.spx" :startpos_y="item.spy" :zindex="item.zindex" :minimized="item.minimized"/>
@@ -45,6 +47,8 @@ import SideBar from './SideBar.vue'
 import WindowFolder from '../WindowChildren/WindowFolder.vue'
 import WindowMusic from '../WindowChildren/WindowMusic.vue'
 import WindowVSCode from '../WindowChildren/WindowVSCode.vue'
+import WindowImageViewer from '../WindowChildren/WindowImageViewer.vue'
+import WindowMediaPlayer from '../WindowChildren/WindowMediaPlayer.vue'
 import WindowBrowser from '../WindowChildren/WindowBrowser.vue'
 import WindowSetting from '../WindowChildren/WindowSetting.vue'
 import WindowTerminal from '../WindowChildren/WindowTerminal.vue'
@@ -67,6 +71,8 @@ export default {
     DesktopFileArray,
     WindowFolder,
     WindowVSCode,
+    WindowImageViewer,
+    WindowMediaPlayer,
     WindowBrowser,
     WindowSetting,
     WindowTerminal,

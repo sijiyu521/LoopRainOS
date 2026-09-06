@@ -160,7 +160,7 @@
                         <span v-if="post.source === 'static'">· 静态</span>
                       </div>
                     </div>
-                    <div class="blog-list-item-actions">
+                    <div v-if="post.source !== 'static'" class="blog-list-item-actions">
                       <button class="blog-btn" @click="edit_post(post)" title="编辑"><v-icon small>mdi-pencil</v-icon></button>
                       <button class="blog-btn" @click="delete_post(post)" title="删除"><v-icon small>mdi-delete</v-icon></button>
                     </div>
@@ -282,9 +282,18 @@ export default {
         this.username_message = 'Name must be at least 2 characters.'
         return
       }
-      this.$store.commit('set_admin_username', username)
-      this.username_draft = username
-      this.username_message = 'Administrator name updated.'
+      this.username_message = 'Saving...'
+      api.changeUsername(username).then((res) => {
+        if (res.data && res.data.success) {
+          this.$store.commit('set_admin_username', username)
+          this.username_draft = username
+          this.username_message = 'Administrator name updated.'
+        } else {
+          this.username_message = (res.data && res.data.message) || 'Unable to update administrator name.'
+        }
+      }).catch(() => {
+        this.username_message = 'Unable to update administrator name. Check the backend connection.'
+      })
     },
     save_password(){
       if (this.new_password.length < 4) {

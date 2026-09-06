@@ -81,15 +81,6 @@ app.put('/api/auth/password', (req, res) => {
   res.json({ success: true })
 })
 
-app.put('/api/auth/password/set', (req, res) => {
-  const { password } = req.body
-  if (!password) {
-    return res.status(400).json({ success: false, message: 'password required' })
-  }
-  db.get('users').find({ role: 'admin' }).assign({ password }).write()
-  res.json({ success: true })
-})
-
 app.put('/api/auth/username', (req, res) => {
   const { username } = req.body
   if (!username || !username.trim()) {

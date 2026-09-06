@@ -89,7 +89,6 @@ const store = new Vuex.Store({
     set_admin_username(state, username){
       state.admin_username = username
       localStorage.setItem('looprainos-admin-username', username)
-      api.changeUsername(username).catch(() => {})
     },
     rename_file(state, payload){
       if (state.role !== 'admin' || !payload.path || !payload.name) {
@@ -162,7 +161,23 @@ const store = new Vuex.Store({
         // 博客文章(.md,非本地 localStorage 文件):在系统浏览器中打开阅读页
         let isLocalFile = payload.filesrc && payload.filesrc.indexOf('local:') === 0
         let isMarkdown = payload.filename && /\.md$/i.test(payload.filename)
-        if (payload.filesrc && !isLocalFile && isMarkdown) {
+        let isImage = payload.filename && /\.(png|jpe?g|gif|webp|bmp|svg|ico)$/i.test(payload.filename)
+        let isMedia = payload.filename && /\.(mp3|m4a|wav|ogg|flac|aac|mp4|webm|ogv|mov|m4v)$/i.test(payload.filename)
+        if (isImage) {
+          obj.type = 'image'
+          obj.filesrc = payload.filesrc
+          obj.filename = payload.filename
+          obj.size = payload.size
+          obj.default_width = Math.min(state.fullWidth * 0.75, 860)
+          obj.default_height = 600
+        } else if (isMedia) {
+          obj.type = 'media'
+          obj.filesrc = payload.filesrc
+          obj.filename = payload.filename
+          obj.size = payload.size
+          obj.default_width = Math.min(state.fullWidth * 0.75, 860)
+          obj.default_height = 560
+        } else if (payload.filesrc && !isLocalFile && isMarkdown) {
           obj.type = 'browser'
           obj.default_width = Math.min(state.fullWidth * 0.8, 1580)
           obj.initial_src = '/#/blog/post/' + encodeURIComponent(payload.filename)
