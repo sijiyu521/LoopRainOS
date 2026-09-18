@@ -1,7 +1,7 @@
 # LoopRainOS Windows PowerShell 部署脚本
-# 用法: .\deploy.ps1 -Mode static|full|docker -Host your-server-ip
+# 用法: .\deploy.ps1 -Mode static|docker -Host your-server-ip
 param(
-    [ValidateSet("static","full","docker")]
+    [ValidateSet("static","docker")]
     [string]$Mode = "static",
 
     [string]$Host = "",
@@ -60,13 +60,6 @@ ssh @sshArgs $sshTarget "mkdir -p $DeployPath"
 Write-Host "[INFO] 上传文件..." -ForegroundColor Green
 scp @sshArgs -r "$PSScriptRoot\..\docs\*" "${sshTarget}:${DeployPath}/"
 
-if ($Mode -eq "full" -or $Mode -eq "docker") {
-    # 上传后端
-    ssh @sshArgs $sshTarget "mkdir -p $DeployPath/server"
-    scp @sshArgs -r "$PSScriptRoot\..\server\*" "${sshTarget}:${DeployPath}/server/"
-    ssh @sshArgs $sshTarget "cd $DeployPath/server && npm install --production"
-}
-
 if ($Mode -eq "docker") {
     # Docker 部署
     Write-Host "[INFO] Docker 部署..." -ForegroundColor Green
@@ -85,11 +78,6 @@ server {
     location / {
         try_files \$uri \$uri/ /index.html;
     }
-    location /api/ {
-        proxy_pass http://127.0.0.1:8079;
-        proxy_set_header Host \$host;
-        proxy_set_header X-Real-IP \$remote_addr;
-    }
     location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
         expires 30d;
         add_header Cache-Control "public, immutable";
@@ -102,11 +90,6 @@ server {
     # 写入远程 Nginx 配置
     $nginxConf | ssh @sshArgs $sshTarget "cat > /etc/nginx/sites-available/looprainos"
     ssh @sshArgs $sshTarget "ln -sf /etc/nginx/sites-available/looprainos /etc/nginx/sites-enabled/ && nginx -t && systemctl reload nginx"
-
-    if ($Mode -eq "full") {
-        # PM2 守护后端
-        ssh @sshArgs $sshTarget "command -v pm2 >/dev/null || npm install -g pm2; pm2 delete looprainos-backend 2>/dev/null; pm2 start $DeployPath/server/index.js --name looprainos-backend; pm2 save"
-    }
 }
 
 Write-Host "[INFO] 部署完成！访问 http://$Host" -ForegroundColor Green

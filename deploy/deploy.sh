@@ -1,7 +1,7 @@
 #!/bin/bash
 # ============================================
 # LoopRainOS 云服务器部署脚本
-# 用法: bash deploy.sh [static|full|docker]
+# 用法: bash deploy.sh [static|docker]
 # ============================================
 set -e
 
@@ -123,112 +123,6 @@ NGINX_EOF"
 }
 
 # ============================================
-# 完整部署（前端 + 后端）
-# ============================================
-deploy_full() {
-  info "=== 完整部署模式（前端 + 后端）==="
-
-  # 构建
-  build_project
-
-  # 在服务器上创建目录
-  $SSH_CMD $SSH_TARGET "mkdir -p $DEPLOY_PATH $DEPLOY_PATH/server"
-
-  # 上传前端文件
-  info "上传前端文件..."
-  if command -v rsync >/dev/null 2>&1; then
-    rsync -avz --delete \
-      -e "ssh -p ${SERVER_PORT}${SSH_KEY:+ -i $SSH_KEY}" \
-      "$PROJECT_DIR/docs/" \
-      "${SSH_TARGET}:${DEPLOY_PATH}/"
-  else
-    tar -czf /tmp/looprainos-frontend.tar.gz -C "$PROJECT_DIR/docs" .
-    scp -P ${SERVER_PORT}${SSH_KEY:+ -i $SSH_KEY} \
-      /tmp/looprainos-frontend.tar.gz ${SSH_TARGET}:/tmp/
-    $SSH_CMD $SSH_TARGET "tar -xzf /tmp/looprainos-frontend.tar.gz -C $DEPLOY_PATH && rm /tmp/looprainos-frontend.tar.gz"
-    rm /tmp/looprainos-frontend.tar.gz
-  fi
-
-  # 上传后端文件
-  info "上传后端文件..."
-  if command -v rsync >/dev/null 2>&1; then
-    rsync -avz --delete \
-      -e "ssh -p ${SERVER_PORT}${SSH_KEY:+ -i $SSH_KEY}" \
-      "$PROJECT_DIR/server/" \
-      "${SSH_TARGET}:${DEPLOY_PATH}/server/"
-  else
-    tar -czf /tmp/looprainos-backend.tar.gz -C "$PROJECT_DIR/server" .
-    scp -P ${SERVER_PORT}${SSH_KEY:+ -i $SSH_KEY} \
-      /tmp/looprainos-backend.tar.gz ${SSH_TARGET}:/tmp/
-    $SSH_CMD $SSH_TARGET "tar -xzf /tmp/looprainos-backend.tar.gz -C $DEPLOY_PATH/server && rm /tmp/looprainos-backend.tar.gz"
-    rm /tmp/looprainos-backend.tar.gz
-  fi
-
-  # 在服务器上安装后端依赖
-  info "安装后端依赖..."
-  $SSH_CMD $SSH_TARGET "cd $DEPLOY_PATH/server && npm install --production"
-
-  # 配置 Nginx（前端 + 反向代理后端 API）
-  info "配置 Nginx..."
-  $SSH_CMD $SSH_TARGET "cat > /etc/nginx/sites-available/looprainos << 'NGINX_EOF'
-server {
-    listen ${FRONTEND_PORT};
-    server_name _;
-    root ${DEPLOY_PATH};
-
-    # 后端 API 反向代理
-    location /api/ {
-        proxy_pass http://127.0.0.1:${BACKEND_PORT};
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade \$http_upgrade;
-        proxy_set_header Connection 'upgrade';
-        proxy_set_header Host \$host;
-        proxy_set_header X-Real-IP \$remote_addr;
-        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
-        proxy_cache_bypass \$http_upgrade;
-    }
-
-    # SPA 路由支持
-    location / {
-        try_files \$uri \$uri/ /index.html;
-    }
-
-    # 静态资源缓存
-    location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
-        expires 30d;
-        add_header Cache-Control \"public, immutable\";
-    }
-
-    gzip on;
-    gzip_types text/plain text/css application/json application/javascript text/xml application/xml;
-    gzip_min_length 1000;
-}
-NGINX_EOF"
-
-  $SSH_CMD $SSH_TARGET "
-    ln -sf /etc/nginx/sites-available/looprainos /etc/nginx/sites-enabled/ &&
-    nginx -t &&
-    systemctl reload nginx
-  "
-
-  # 使用 PM2 管理后端进程
-  info "配置 PM2 守护后端进程..."
-  $SSH_CMD $SSH_TARGET "
-    command -v pm2 >/dev/null 2>&1 || npm install -g pm2
-    pm2 delete looprainos-backend 2>/dev/null || true
-    pm2 start $DEPLOY_PATH/server/index.js \
-      --name looprainos-backend \
-      --env PORT=$BACKEND_PORT
-    pm2 save
-    pm2 startup systemd -u $SERVER_USER --hp /home/$SERVER_USER 2>/dev/null || true
-  "
-
-  info "完整部署完成！"
-  info "前端: http://${SERVER_HOST}"
-  info "后端 API: http://${SERVER_HOST}/api/"
-}
-
-# ============================================
 # Docker 部署
 # ============================================
 deploy_docker() {
@@ -293,10 +187,9 @@ main() {
 
   case "$DEPLOY_MODE" in
     static) deploy_static ;;
-    full)   deploy_full ;;
     docker) deploy_docker ;;
     *)
-      error "未知部署模式: $DEPLOY_MODE。支持: static, full, docker"
+      error "未知部署模式: $DEPLOY_MODE。支持: static, docker"
       ;;
   esac
 

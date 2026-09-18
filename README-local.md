@@ -19,26 +19,10 @@ nvm use 18.20.4
 npm install --legacy-peer-deps
 ```
 
-## 启动前端与后端
-
-```bash
-npm run dev
-```
-
-这会同时启动：
-- 前端：Vue 开发服务器
-- 后端：Node Express API
-
-## 仅启动前端
+## 启动开发服务器
 
 ```bash
 npm run serve
-```
-
-## 仅启动后端
-
-```bash
-npm run start:server
 ```
 
 ## 构建生产版本
@@ -57,6 +41,3 @@ python generate.py
 
 前端：
 - http://localhost:8080
-
-后端：
-- http://localhost:8079/api/health
