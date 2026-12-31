@@ -101,7 +101,7 @@ if meta_file and os.path.exists(meta_file):
         BLOG_META = meta_db['blog_meta']
 
 # clean
-protect_file_list = ('favicon.ico', 'index.html', 'musics.json', 'musiccovers')
+protect_file_list = ('favicon.ico', 'index.html', '404.html', 'musics.json', 'musiccovers')
 for files in os.walk(copy_target):
     files = files[2]; break
 
