@@ -243,6 +243,11 @@ export default {
         const top = this.getOffset(start_box.top + move_event.clientY - start_y, 0, max_top)
         this.$refs.window_mainbody.style.left = left + 'px'
         this.$refs.window_mainbody.style.top = top + 'px'
+        // Keep the reactive style source in sync. Otherwise releasing the mouse
+        // (which toggles show_cursor_move) triggers a re-render and snaps the
+        // window back to its old position.
+        this.default_left = left
+        this.default_top = top
       }, () => {
         this.show_cursor_move = false
       })
