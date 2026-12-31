@@ -69,14 +69,22 @@ if ($Mode -eq "docker") {
 } else {
     # 配置 Nginx
     Write-Host "[INFO] 配置 Nginx..." -ForegroundColor Green
-    $nginxConf = @"
+    $nginxConf = @'
 server {
     listen 80;
     server_name _;
-    root $DeployPath;
+    root __DEPLOY_PATH__;
     index index.html;
     location / {
-        try_files \$uri \$uri/ /index.html;
+        try_files $uri $uri/ /index.html;
+    }
+    location /api/ {
+        proxy_pass http://127.0.0.1:8079;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
     }
     location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
         expires 30d;
@@ -86,7 +94,8 @@ server {
     gzip_types text/plain text/css application/json application/javascript text/xml application/xml;
     gzip_min_length 1000;
 }
-"@
+'@
+    $nginxConf = $nginxConf.Replace('__DEPLOY_PATH__', $DeployPath)
     # 写入远程 Nginx 配置
     $nginxConf | ssh @sshArgs $sshTarget "cat > /etc/nginx/sites-available/looprainos"
     ssh @sshArgs $sshTarget "ln -sf /etc/nginx/sites-available/looprainos /etc/nginx/sites-enabled/ && nginx -t && systemctl reload nginx"

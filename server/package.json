@@ -1,0 +1,15 @@
+{
+  "name": "looprainos-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LoopRainOS API server backed by the private LoopRainOS-Blog-Data GitHub repository",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "set-password": "node set-password.js",
+    "check": "node --check index.js && node --check set-password.js && node --check lib/store.js && node --check lib/service.js && node --check lib/auth.js && node --check lib/config.js && node --check lib/blog.js && node --check lib/password.js"
+  },
+  "engines": {
+    "node": ">=18.17"
+  }
+}

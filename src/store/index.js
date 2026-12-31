@@ -8,7 +8,7 @@ Vue.use(Vuex)
 
 const defaultAvatar = require('../assets/images/avatar.jpg')
 const defaultWallpaper = require('../assets/images/avatar.jpg')
-const defaultAdminUsername = 'Administrator'
+const defaultAdminUsername = 'munei'
 const storedAdminUsername = localStorage.getItem('looprainos-admin-username')
 const adminUsername = (storedAdminUsername && storedAdminUsername !== 'Administrator' && storedAdminUsername !== 'munei') ? storedAdminUsername : defaultAdminUsername
 

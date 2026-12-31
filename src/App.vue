@@ -7,7 +7,6 @@
 
 <script>
 import Interlude from './components/Interlude.vue';
-import { migrateToBackend } from './network/sync';
 
 export default {
   name: 'App',
@@ -32,8 +31,6 @@ export default {
     }
     // 从后端拉取账号信息与设置，覆盖本地 localStorage 旧值
     this.$store.dispatch('init_from_backend')
-    // Migrate localStorage to backend
-    migrateToBackend()
   },
   mounted(){
   },

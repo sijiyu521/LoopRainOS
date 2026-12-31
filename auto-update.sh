@@ -45,7 +45,7 @@ fi
 # 丢弃跟踪文件的改动 + 删除未跟踪文件（docs 构建产物、临时文件），
 # 但保留脚本自身、日志、node_modules
 git checkout -- . || fail "git checkout failed"
-git clean -fd -e auto-update.sh -e auto-update.log -e cron.log -e node_modules || fail "git clean failed"
+git clean -fd -e auto-update.sh -e auto-update.log -e cron.log -e node_modules -e server/.env || fail "git clean failed"
 
 git fetch origin main || fail "git fetch failed"
 git merge --ff-only origin/main || fail "git merge failed (check remote state)"
@@ -72,6 +72,14 @@ mv /tmp/newsite /var/www/html
 chown -R root:root /var/www/html
 chmod -R a+rX /var/www/html
 echo "frontend deployed"
+
+# ---------- 5.5 重启 API 服务（如果已安装） ----------
+if systemctl cat looprainos-api.service >/dev/null 2>&1; then
+  systemctl restart looprainos-api || echo "[WARN] looprainos-api restart failed (check server/.env and journalctl)"
+  echo "api service restarted"
+else
+  echo "looprainos-api.service not installed, skipping API restart"
+fi
 
 # ---------- 6. 汇总 ----------
 echo "========================================================"

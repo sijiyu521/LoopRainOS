@@ -73,6 +73,7 @@
 import KeyBoard from '../Keyboard/KeyBoard.vue';
 import RestartButton from './RestartButton.vue';
 import api from '../../network/api';
+import { migrateToBackend } from '../../network/sync';
 
 const weekdays = new Array('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday');
 
@@ -179,12 +180,14 @@ export default {
         }
       })
     },
-    enter_system(){
+    async enter_system(){
       this.login_locked = false
       this.$store.commit('set_role', this.login_mode)
-      // 从后端拉取账号信息（用户名/头像/壁纸），以服务器 db.json 为准
+      // 从后端拉取账号信息（用户名/头像/壁纸），以 GitHub 数据库为准
       if (this.login_mode === 'admin') {
-        this.$store.dispatch('init_from_backend')
+        await this.$store.dispatch('init_from_backend')
+        // 旧数据导入需要管理员会话，因此放在登录成功之后执行
+        await migrateToBackend()
       }
       this.show_loading_bar = false
       clearInterval(this.timer)

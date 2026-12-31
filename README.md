@@ -12,6 +12,7 @@ LoopRainOS 是一个基于 Vue 的 WebOS 项目，将轻量的桌面系统体验
 - 根据 `blog/` 目录生成虚拟文件系统
 - 支持 Markdown 文章渲染和文章直达链接
 - 支持将部分设置和内容修改保存到浏览器本地存储
+- 可选启用 GitHub 数据库：文章、设置和管理员数据保存在私有 GitHub 仓库，由 `server/` API 服务读写
 
 ## 环境要求
 
@@ -60,6 +61,7 @@ Vue 2、Vue Router、Vuex、Vuetify、Tailwind CSS、Axios、Markdown-it Vue、V
 blog/       映射到虚拟文件系统的 Markdown 内容
 public/     静态资源、生成数据、音乐和封面
 src/        Vue 应用、组件、路由、状态管理和插件
+server/     可选的 GitHub 数据库 API 服务
 docs/       构建后的静态文件
 generate.py Markdown 数据生成脚本
 ```
