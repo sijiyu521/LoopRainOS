@@ -144,7 +144,8 @@ export default {
   },
   computed:{
     desktopMap(){
-      return this.filterLocalFiles(this.map)
+      // The virtual file system contains both generated blog posts and local files.
+      return this.map
     },
     wallpaperMode(){
       return this.$store.state.wallpaper_mode

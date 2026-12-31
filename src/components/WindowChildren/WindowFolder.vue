@@ -3,15 +3,18 @@
     <template v-slot:header>
       <div class=" tw-ml-4 tw-font-bold tw-tracking-wider tw-flex tw-items-center tw-select-none" style="pointer-events:none;" > 
         <img src="../../assets/images/icons/explorer.png" alt="" style="pointer-events:auto;" class=" tw-w-8 tw-h-8">
-        <div class="tw-w-9 tw-h-9 tw-rounded-l-lg tw-flex tw-justify-center tw-items-center tw-ml-6" style="background-color:#f0f0f0;pointer-events:auto;" :style="{'opacity':global_focus===uuid?'1':'0.85'}">
+        <div class="tw-w-9 tw-h-9 tw-rounded-l-lg tw-flex tw-justify-center tw-items-center tw-ml-6" style="background-color:#f0f0f0;pointer-events:auto;" :style="{'opacity':can_go_back?(global_focus===uuid?'1':'0.85'):'0.35','cursor':can_go_back?'pointer':'default'}" title="Back" @click="go_back">
           <v-icon style="color:#b0b4bf">mdi-chevron-left</v-icon>
         </div>
         <div class=" tw-h-9 tw-w-0.5" style="background-color:#ebebeb"></div>
-        <div class="tw-w-9 tw-h-9 tw-rounded-r-lg tw-flex tw-justify-center tw-items-center" style="background-color:#f0f0f0;pointer-events:auto;" :style="{'opacity':global_focus===uuid?'1':'0.85'}">
+        <div class="tw-w-9 tw-h-9 tw-rounded-r-lg tw-flex tw-justify-center tw-items-center" style="background-color:#f0f0f0;pointer-events:auto;" :style="{'opacity':can_go_forward?(global_focus===uuid?'1':'0.85'):'0.35','cursor':can_go_forward?'pointer':'default'}" title="Forward" @click="go_forward">
           <v-icon style="color:#b0b4bf">mdi-chevron-right</v-icon>
         </div>
-        <div class="tw-h-9 tw-px-3  tw-flex tw-items-center tw-justify-center tw-bg-mygray-b2  tw-rounded-lg tw-ml-3" style="pointer-events:auto;" :style="{'opacity':global_focus===uuid?'1':'0.85'}">
+        <div class="tw-h-9 tw-px-3  tw-flex tw-items-center tw-justify-center tw-bg-mygray-b2  tw-rounded-lg tw-ml-3" style="pointer-events:auto;" :style="{'opacity':global_focus===uuid?'1':'0.85'}" title="Home" @click="go_home">
           <v-icon small>mdi-home-heart</v-icon>
+        </div>
+        <div v-if="open_openpath.length === 0" class="tw-h-9 tw-px-3 tw-flex tw-items-center tw-justify-center tw-rounded-lg tw-ml-3 tw-text-sm tw-font-semibold tw-text-mygray-b6">
+          {{ root_view_title }}
         </div>
         <div class="tw-h-9 tw-px-3 tw-flex tw-items-center tw-justify-center tw-rounded-lg tw-ml-3 tw-text-sm tw-text-gray-50 tw-font-normal" style="pointer-events:auto;" v-for="(item,i) in open_openpath" :key="i" :class="{'tw-bg-mygray-b2':i!=(open_openpath.length - 1),'tw-bg-mygray-b4':i===(open_openpath.length - 1),'tw-text-mygray-b6':i!=(open_openpath.length - 1),'tw-text-gray-50':i===(open_openpath.length - 1), 'tw-font-semibold':i!=(open_openpath.length - 1),'hover:tw-bg-mygray-b3':i!=(open_openpath.length - 1),'hover:tw-bg-mygray-b5':i===(open_openpath.length - 1)}" :style="{'opacity':global_focus===uuid?'1':'0.85'}" @click="switch_supr_class(i)">
           {{item}}
@@ -22,19 +25,19 @@
       <div class="tw-w-full tw-rounded-b-2xl tw-flex tw-select-none" :style="{'height':cont_height + 'px'}" v-if="true" @contextmenu.prevent="mr_clicked">
         <div ref="leftbar" class="tw-flex-none tw-bg-white tw-rounded-bl-2xl tw-overflow-hidden tw-flex tw-flex-row tw-select-none" style="min-width:160px;max-width:260px;width:208px" :style="{'opacity':global_focus===uuid?'1':'0.85'}">
           <div class=" tw-flex-grow tw-h-full tw-flex tw-items-center tw-flex-col tw-px-3">
-            <WindowFolderIcon :icon="'clock-time-three'" :text="'Recently'"/>
-            <WindowFolderIcon  :icon="'home-heart'" :text="'Home'"/>
-            <WindowFolderIcon  :icon="'television-guide'" :text="'Desktop'"/>
-            <WindowFolderIcon  :icon="'filmstrip'" :text="'Videos'"/>
-            <WindowFolderIcon  :icon="'music'" :text="'Musics'"/>
-            <WindowFolderIcon  :icon="'image'" :text="'Pictures'"/>
-            <WindowFolderIcon  :icon="'file-document'" :text="'Documents'"/>
-            <WindowFolderIcon  :icon="'delete'" :text="'Recycle Bin'"/>
+            <WindowFolderIcon :icon="'clock-time-three'" :text="'Recently'" @click.native="sidebar_click('Recently')"/>
+            <WindowFolderIcon  :icon="'home-heart'" :text="'Home'" @click.native="sidebar_click('Home')"/>
+            <WindowFolderIcon  :icon="'television-guide'" :text="'Desktop'" @click.native="sidebar_click('Desktop')"/>
+            <WindowFolderIcon  :icon="'filmstrip'" :text="'Videos'" @click.native="sidebar_click('Videos')"/>
+            <WindowFolderIcon  :icon="'music'" :text="'Musics'" @click.native="sidebar_click('Musics')"/>
+            <WindowFolderIcon  :icon="'image'" :text="'Pictures'" @click.native="sidebar_click('Pictures')"/>
+            <WindowFolderIcon  :icon="'file-document'" :text="'Documents'" @click.native="sidebar_click('Documents')"/>
+            <WindowFolderIcon  :icon="'delete'" :text="'Recycle Bin'" @click.native="sidebar_click('Recycle Bin')"/>
             <div style="width:100%;height:2px;background-color:#efefef;margin-top:1px;margin-bottom:1px"></div>
-            <WindowFolderIcon  :icon="'desktop-mac-dashboard'" :text="'This PC'"/>
-            <WindowFolderIcon  :icon="'harddisk'" :text="'Root'"/>
+            <WindowFolderIcon  :icon="'desktop-mac-dashboard'" :text="'This PC'" @click.native="sidebar_click('This PC')"/>
+            <WindowFolderIcon  :icon="'harddisk'" :text="'Root'" @click.native="sidebar_click('Root')"/>
             <div style="width:100%;height:2px;background-color:#efefef;margin-top:1px;margin-bottom:1px"></div>
-            <WindowFolderIcon  :icon="'earth'" :text="'Network'"/>
+            <WindowFolderIcon  :icon="'earth'" :text="'Network'" @click.native="sidebar_click('Network')"/>
           </div>
           <div class="tw-h-full tw-select-none" style="width:1px">
             <WindowSider :mode="1" @mousedown.native="right_resize" />
@@ -64,7 +67,10 @@
                 </div>
               </div>
             </div>
-            <div class="tw-flex-grow tw-w-full tw-flex ">
+            <div v-if="current_dir_list.length === 0" class="tw-flex-grow tw-w-full tw-flex tw-items-center tw-justify-center tw-text-sm tw-text-mygray-b7">
+              This folder is empty
+            </div>
+            <div v-else class="tw-flex-grow tw-w-full tw-flex ">
               <div ref="name_col_cont" :style="{'width':name_col_width + 4 + 'px'}" class=" tw-h-full">
                 <div class=" tw-w-full tw-text-sm tw-flex tw-items-center" style="height:28px;" :style="{'background-color':current_focus===item.fileuuid?'rgba(0,129,255)':i%2===0?'rgba(255,255,255,0)':'rgba(55,55,55,.04)'}" v-for="(item ,i) in current_dir_list" :key="i" @click="item_oneClick(i)">
                   <div :style="{'height':item.children === undefined?'24px':'18px'}" class=" tw-flex tw-justify-center tw-items-center tw-w-7 tw-flex-none tw-ml-7 tw-pb-0.5">
@@ -126,6 +132,10 @@ export default {
       current_focus:'',
       file_filemap:[],
       open_openpath:[],
+      view_mode:'All',
+      root_view_title:'Home',
+      history_paths:[],
+      history_index:-1,
     }
   },
   props: {
@@ -153,7 +163,9 @@ export default {
   },
   created(){
     this.file_filemap = this.filemap
-    this.open_openpath = this.openpath
+    this.open_openpath = Array.isArray(this.openpath) ? this.openpath.slice() : []
+    this.history_paths = [this.open_openpath.slice()]
+    this.history_index = 0
   },
   mounted(){
     this.$store.commit('refresh_window_focus', {uuid:this.uuid})
@@ -163,7 +175,9 @@ export default {
       this.file_filemap = val
     },
     openpath(val){
-      this.open_openpath = val
+      this.open_openpath = Array.isArray(val) ? val.slice() : []
+      this.history_paths = [this.open_openpath.slice()]
+      this.history_index = 0
     },
   },
   computed:{
@@ -175,21 +189,37 @@ export default {
       }
     },
     current_dir_list() {
-      if (this.file_filemap === [] || this.open_openpath === []) {
+      if (!Array.isArray(this.filemap) || !Array.isArray(this.open_openpath)) {
         return []
       }
-      // else 
-      let current_folder_pointer = this.file_filemap
-      for (let dirname of this.open_openpath) {
-        for (let tmp of current_folder_pointer) {
-          if (tmp.name === dirname) {
-            current_folder_pointer = tmp.children
+
+      let current_folder_pointer = this.filemap
+      for (const dirname of this.open_openpath) {
+        let next = null
+        for (const tmp of current_folder_pointer) {
+          if (tmp && tmp.name === dirname && tmp.children) {
+            next = tmp.children
             break
           }
         }
+        if (!next) {
+          return []
+        }
+        current_folder_pointer = next
       }
+
+      let result = JSON.parse(JSON.stringify(current_folder_pointer || []))
+      if (this.view_mode === 'Documents') {
+        result = result.filter((item) => item.children === undefined && /\.(md|markdown|txt|json|pdf|docx?|xlsx?|pptx?)$/i.test(item.name || ''))
+      } else if (this.view_mode === 'Pictures') {
+        result = result.filter((item) => item.children === undefined && /\.(png|jpe?g|gif|webp|bmp|svg|ico|avif)$/i.test(item.name || ''))
+      } else if (this.view_mode === 'Videos') {
+        result = result.filter((item) => item.children === undefined && /\.(mp4|webm|ogv|mov|m4v|mkv|avi)$/i.test(item.name || ''))
+      } else if (this.view_mode === 'Empty') {
+        result = []
+      }
+
       // sort
-      let result = JSON.parse(JSON.stringify(current_folder_pointer))
       let compare_tag = "name"
       if (this.selected === "Name") {
         compare_tag = 'name'
@@ -231,6 +261,12 @@ export default {
     },
     global_focus(){
       return this.$store.state.current_focus
+    },
+    can_go_back(){
+      return this.history_index > 0
+    },
+    can_go_forward(){
+      return this.history_index >= 0 && this.history_index < this.history_paths.length - 1
     },
   },
   methods:{
@@ -372,8 +408,79 @@ export default {
         return val + "B"
       }
     },
+    navigate_to(path, push = true){
+      const next = Array.isArray(path) ? path.slice() : []
+      this.open_openpath = next
+      if (!push) return
+      if (this.history_index < 0) {
+        this.history_paths = [next.slice()]
+        this.history_index = 0
+        return
+      }
+      this.history_paths = this.history_paths.slice(0, this.history_index + 1)
+      const last = this.history_paths[this.history_paths.length - 1]
+      if (!last || last.join('/') !== next.join('/')) {
+        this.history_paths.push(next.slice())
+        this.history_index = this.history_paths.length - 1
+      }
+    },
+    apply_history_path(){
+      const path = this.history_paths[this.history_index] || []
+      this.open_openpath = path.slice()
+      this.current_focus = ''
+    },
+    go_back(){
+      if (!this.can_go_back) return
+      this.history_index -= 1
+      this.apply_history_path()
+    },
+    go_forward(){
+      if (!this.can_go_forward) return
+      this.history_index += 1
+      this.apply_history_path()
+    },
+    go_home(){
+      this.view_mode = 'All'
+      this.root_view_title = 'Home'
+      this.current_focus = ''
+      this.navigate_to([], true)
+    },
+    sidebar_click(view){
+      if (view === 'Musics') {
+        this.$store.commit('open_new_window', { type: 'music' })
+        return
+      }
+      this.current_focus = ''
+      if (view === 'Home' || view === 'Desktop' || view === 'This PC' || view === 'Root') {
+        this.view_mode = 'All'
+        this.root_view_title = view
+        this.navigate_to([], true)
+        return
+      }
+      if (view === 'Recently') {
+        this.view_mode = 'All'
+        this.root_view_title = 'Recently'
+        this.selected = 'Date Modified'
+        this.direction_down = true
+        this.navigate_to([], true)
+        return
+      }
+      if (view === 'Documents' || view === 'Pictures' || view === 'Videos') {
+        this.view_mode = view
+        this.root_view_title = view
+        this.navigate_to([], true)
+        return
+      }
+      if (view === 'Recycle Bin' || view === 'Network') {
+        this.view_mode = 'Empty'
+        this.root_view_title = view
+        this.navigate_to([], true)
+      }
+    },
     item_oneClick(val){
-      this.current_focus = this.current_dir_list[val].fileuuid
+      const item = this.current_dir_list[val]
+      if (!item) return
+      this.current_focus = item.fileuuid
       this.clicks++ 
       if(this.clicks === 1) {
         let self = this
@@ -382,7 +489,6 @@ export default {
         }, this.delay);
       } else{
         clearTimeout(this.timer);  
-        let item = this.current_dir_list[val]
         if (item.children === undefined) {
           document.body.style.cursor='progress'
           window.setTimeout(()=>{
@@ -395,38 +501,13 @@ export default {
             size: item.size,
           })
         } else {
-          // document.body.style.cursor='progress'
-          // window.setTimeout(()=>{
-          //   let tmp = JSON.parse(JSON.stringify(this.openpath))
-          //   tmp.push(item.name)
-          //   this.$store.commit('open_new_window', {'type':'explorer','openpath':tmp})
-          //   document.body.style.cursor='default'
-          // },450)
-          this.open_openpath.push(item.name)
-          this.file_filemap = item.children
+          this.navigate_to(this.open_openpath.concat([item.name]), true)
         }
         this.clicks = 0;
       } 
     },
     switch_supr_class(val){
-      let diff_num = this.open_openpath.length - 1 - val
-      if (diff_num > 0) {
-        for (let j = 0; j < diff_num; j++) {
-          this.open_openpath.pop()
-        }
-        let folder_pointer = this.filemap
-        for (let dirname of this.open_openpath) {
-          for (let item of folder_pointer) {
-            if (item.children === undefined) {
-              continue
-            }
-            if (item.name === dirname) {
-              folder_pointer = item.children
-            }
-          }
-        }
-        this.file_filemap = folder_pointer
-      }
+      this.navigate_to(this.open_openpath.slice(0, val + 1), true)
     },
     mr_clicked(event){
       this.$store.commit('show_context_menu', { x: event.clientX, y: event.clientY })

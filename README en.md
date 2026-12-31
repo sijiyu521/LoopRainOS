@@ -43,9 +43,11 @@ https://<host>/#/desktop/post/<file-name>.md
 
 The first matching filename in the virtual directory tree is used. The first `# ` heading becomes the article title, and the first suitable following line becomes its abstract.
 
-## Music configuration
+## Local music
 
-Edit `public/musics.json` using the existing format to configure the built-in `vue-aplayer` music player. Album covers can be placed in `public/musiccovers/`. Configure only music sources that you are allowed to distribute.
+Open the Music window and click **Open files** to choose audio files from your computer, or **Open folder** to load a music folder. The player reads those files directly and never uploads them.
+
+Browsers require you to choose the files or folder again after a page reload; the playlist is kept for the current session only. Supported formats depend on the browser and usually include MP3, M4A, AAC, FLAC, WAV, OGG, and WebM.
 
 ## Technology
 
