@@ -1,10 +1,35 @@
 import os
 import json
+import datetime
+
+BLOG_META = {}
+
 
 def determine_markdown_file(file_name):
     return os.path.splitext(file_name)[1] == '.md'
 
-def get_modify_time(file_path):
+
+def get_meta_time(file_name):
+    """Read the optional updated_at timestamp from data/db.json blog_meta."""
+    entry = BLOG_META.get(file_name)
+    if not isinstance(entry, dict):
+        return None
+    stamp = entry.get('updated_at') or entry.get('created_at')
+    if not stamp:
+        return None
+    try:
+        dt = datetime.datetime.fromisoformat(str(stamp).replace('Z', '+00:00'))
+        return int(dt.timestamp() + 0.5)
+    except (TypeError, ValueError):
+        return None
+
+
+def get_modify_time(file_path, file_name=None):
+    # When built from the private GitHub database, blog_meta is authoritative
+    # for article dates. Fall back to filesystem mtime for local builds.
+    meta_time = get_meta_time(file_name) if file_name else None
+    if meta_time is not None:
+        return meta_time
     return int(os.path.getmtime(file_path) + 0.5)
 
 def split_file_name(file_name):
@@ -37,7 +62,7 @@ def mywalk(directory, append_pointer, header, copy_target):
             file_path = os.path.join(current_path, file)
             if determine_markdown_file(file):
                 title, abstract = get_title_and_abstract(file_path)
-                last_edit_time = get_modify_time(file_path)
+                last_edit_time = get_modify_time(file_path, file)
                 append_pointer.append({
                     'name': file,
                     'path': f"{header}_{split_file_name(file).replace(' ','_')}.json",
@@ -65,8 +90,15 @@ def mywalk(directory, append_pointer, header, copy_target):
             mywalk(path_path, new_append_pointer, f"{header}_{path.replace(' ','_')}", copy_target)
         break
 
-root = os.path.abspath('./blog')
-copy_target = os.path.abspath('public')
+root = os.path.abspath(os.environ.get('BLOG_DIR', './blog'))
+copy_target = os.path.abspath(os.environ.get('PUBLIC_DIR', 'public'))
+
+meta_file = os.environ.get('BLOG_META_FILE')
+if meta_file and os.path.exists(meta_file):
+    with open(meta_file, 'r', encoding='utf-8') as meta_fp:
+        meta_db = json.load(meta_fp)
+    if isinstance(meta_db, dict) and isinstance(meta_db.get('blog_meta'), dict):
+        BLOG_META = meta_db['blog_meta']
 
 # clean
 protect_file_list = ('favicon.ico', 'index.html', 'musics.json', 'musiccovers')

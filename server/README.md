@@ -2,6 +2,8 @@
 
 这个服务把私有仓库 **`sijiyu521/LoopRainOS-Blog-Data`** 当作博客的数据库。
 
+> **GitHub Pages 说明**：线上站点通过 GitHub Pages 静态部署，不运行这个 API 服务。生产构建由 `.github/workflows/pages.yml` 在构建时读取私有仓库中的文章，再生成并部署静态页面。本服务用于在本地通过浏览器管理数据库（管理员登录、文章/文件/设置编辑），不是 Pages 的运行依赖。
+
 - `data/db.json`：管理员账号（密码哈希）、设置、文件元数据/内容、文章时间等。
 - `blog/*.md`：文章正文。
 - 每次写操作都通过 GitHub Git Data API 创建一个原子提交；不会出现只改了 `db.json` 没改 Markdown（或反过来）的情况。
@@ -75,7 +77,9 @@ NEW_ADMIN_PASSWORD='新密码' node server/set-password.js
 | GET/PUT/DELETE | `/api/blog/posts/:filename` | 文章详情 / 更新 / 删除（写入需登录） |
 | POST | `/api/import` | 导入浏览器 localStorage 旧数据（需登录） |
 
-## 生产部署
+## 部署（可选，非 GitHub Pages）
+
+GitHub Pages 不需要部署本服务。只有当你希望在 VPS 上提供在线管理后台时才需要以下内容。
 
 Node 进程可以交给 systemd / PM2，示例：
 

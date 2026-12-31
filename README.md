@@ -12,7 +12,7 @@ LoopRainOS 是一个基于 Vue 的 WebOS 项目，将轻量的桌面系统体验
 - 根据 `blog/` 目录生成虚拟文件系统
 - 支持 Markdown 文章渲染和文章直达链接
 - 支持将部分设置和内容修改保存到浏览器本地存储
-- 可选启用 GitHub 数据库：文章、设置和管理员数据保存在私有 GitHub 仓库，由 `server/` API 服务读写
+- 博客文章以私有 GitHub 仓库作为内容数据库，GitHub Actions 在构建时读取并部署到 GitHub Pages
 
 ## 环境要求
 
@@ -30,7 +30,7 @@ npm run serve
 
 ## 修改博客与构建
 
-将 Markdown 文章和目录放入 `blog/`，然后运行生成脚本：
+将 Markdown 文章和目录放入 `blog/`（线上环境实际读取私有仓库 `LoopRainOS-Blog-Data` 的 `blog/`），然后运行生成脚本：
 
 ```bash
 python3 generate.py
@@ -46,6 +46,16 @@ https://<域名>/#/desktop/post/<文件名>.md
 ```
 
 程序会在虚拟文件树中递归查找第一个匹配的文件名。文章的第一个 `# ` 标题会作为文章标题，标题后的第一行合适文本会作为摘要。
+
+## GitHub Pages 与私有博客数据库
+
+线上站点使用 GitHub Pages 发布。工作流 `.github/workflows/pages.yml` 会在以下情况构建并部署：
+
+- `main` 分支推送
+- 私有数据仓库 `LoopRainOS-Blog-Data` 更新后发送的 `blog-data-updated` 事件
+- 手动触发或每日定时兜底
+
+构建时工作流会 checkout 私有仓库，并以 `BLOG_DIR=.blog-db/blog`、`BLOG_META_FILE=.blog-db/data/db.json` 运行 `generate.py`。页面只包含文章内容；`data/db.json` 中的管理员密码哈希、设置和私有文件不会进入公开产物。Secrets 与工作流配置见 [README-local.md](README-local.md)。
 
 ## 音乐配置
 

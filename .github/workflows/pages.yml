@@ -1,0 +1,83 @@
+name: Build and Deploy Blog
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+  repository_dispatch:
+    types:
+      - blog-data-updated
+  schedule:
+    # Daily fallback in case a private-database dispatch is missed.
+    - cron: '17 3 * * *'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout site
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Checkout private blog database
+        uses: actions/checkout@v4
+        with:
+          repository: sijiyu521/LoopRainOS-Blog-Data
+          ref: main
+          path: .blog-db
+          token: ${{ secrets.BLOG_DB_TOKEN }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Install frontend dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Generate blog index from private database
+        env:
+          BLOG_DIR: .blog-db/blog
+          BLOG_META_FILE: .blog-db/data/db.json
+        run: python generate.py
+
+      - name: Build static site
+        env:
+          NODE_OPTIONS: --openssl-legacy-provider
+        run: npm run build
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
