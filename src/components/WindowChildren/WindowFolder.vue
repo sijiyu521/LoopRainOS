@@ -255,10 +255,10 @@ export default {
       this.date_col_width = this.date_col_width * this.cont_width / sum
       this.size_col_width = this.size_col_width * this.cont_width / sum
     },
-    right_resize(){
+    right_resize(event){
+      event.preventDefault()
       let orn_mousedown = document.onmousedown;
-      let e = e || window.event || e.which;
-      let downX = e.clientX;
+      let downX = event.clientX;
       let orn_width = this.$refs.leftbar.style.width;
       orn_width = parseFloat(orn_width.substr(0,orn_width.length-2))
       let name_orn_width = this.$refs.name_col.style.width;
@@ -270,9 +270,8 @@ export default {
       let sum = name_orn_width + date_orn_width + size_orn_width;
       let max = Math.max(Math.min(sum - date_orn_width - size_orn_width - 110,260),160)
       let min = 160
-      let mouseMoveHandler = () => {
-        let e = e || window.event || e.which;
-        let moveX = e.clientX;
+      let mouseMoveHandler = (move_event) => {
+        let moveX = move_event.clientX;
         let offsetX = this.getOffset(moveX-downX+orn_width,min,max);
         this.$refs.leftbar.style.width = offsetX + 'px';
         this.body_margin = offsetX + 20
@@ -293,10 +292,10 @@ export default {
       this.selected = val
       this.direction_down = ! this.direction_down
     },
-    right_resize_grid_1(){
+    right_resize_grid_1(event){
+      event.preventDefault()
       let orn_mousedown = document.onmousedown;
-      let e = e || window.event || e.which;
-      let downX = e.clientX;downX
+      let downX = event.clientX
       let name_orn_width = this.$refs.name_col.style.width;
       name_orn_width = parseFloat(name_orn_width.substr(0,name_orn_width.length-2))
       let date_orn_width = this.$refs.date_col.style.width;
@@ -306,9 +305,8 @@ export default {
       let sum = name_orn_width + date_orn_width + size_orn_width;
       let min_size = 110;
       let max_size = sum - 190;
-      let mouseMoveHandler = () => {
-        let e = e || window.event || e.which;
-        let moveX = e.clientX;
+      let mouseMoveHandler = (move_event) => {
+        let moveX = move_event.clientX;
         let offsetX = this.getOffset(moveX-downX+name_orn_width,min_size,max_size);
         let size_col_width = Math.max(sum - date_orn_width - offsetX, 70)
         let date_col_width = sum - size_col_width - offsetX
@@ -328,10 +326,10 @@ export default {
       document.onmouseup = mouseUpHandler;
       document.onmousedown = ()=>{};
     },
-    right_resize_grid_2(){
+    right_resize_grid_2(event){
+      event.preventDefault()
       let orn_mousedown = document.onmousedown;
-      let e = e || window.event || e.which;
-      let downX = e.clientX;downX
+      let downX = event.clientX
       let name_orn_width = this.$refs.name_col.style.width;
       name_orn_width = parseFloat(name_orn_width.substr(0,name_orn_width.length-2))
       let date_orn_width = this.$refs.date_col.style.width;
@@ -341,9 +339,8 @@ export default {
       let sum = name_orn_width + date_orn_width + size_orn_width;
       let min_size = 120;
       let max_size = sum - name_orn_width - 70;
-      let mouseMoveHandler = () => {
-        let e = e || window.event || e.which;
-        let moveX = e.clientX;
+      let mouseMoveHandler = (move_event) => {
+        let moveX = move_event.clientX;
         let offsetX = this.getOffset(moveX-downX+date_orn_width,min_size,max_size);
         let size_col_width = sum - offsetX - name_orn_width;
         this.$refs.date_col.style.width = offsetX + 'px';
@@ -431,8 +428,8 @@ export default {
         this.file_filemap = folder_pointer
       }
     },
-    mr_clicked(){
-      this.$store.commit('show_context_menu')
+    mr_clicked(event){
+      this.$store.commit('show_context_menu', { x: event.clientX, y: event.clientY })
     },
   }
 }

@@ -101,8 +101,8 @@ export default {
     window_height_changed(val){
       this.cont_height = val - this.cont_margin
     },
-    mr_clicked(){
-      this.$store.commit('show_context_menu')
+    mr_clicked(event){
+      this.$store.commit('show_context_menu', { x: event.clientX, y: event.clientY })
     }
   }
 }

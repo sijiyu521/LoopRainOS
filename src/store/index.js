@@ -367,18 +367,16 @@ const store = new Vuex.Store({
         }
       }
     },
-    show_context_menu(state){
+    show_context_menu(state, payload){
       this.commit('refresh_window_focus', {uuid:"ContextMenu"})
-      let e = e || window.event || e.which;
-      state.context_menu_x = e.clientX;
-      state.context_menu_y = e.clientY;
+      state.context_menu_x = payload && Number.isFinite(payload.x) ? payload.x : state.context_menu_x;
+      state.context_menu_y = payload && Number.isFinite(payload.y) ? payload.y : state.context_menu_y;
       state.context_menu_show=true
     },
     show_context_menu_bottom_bar(state, payload){
       this.commit('refresh_window_focus', {uuid:"ContextMenuBottomBar"})
-      let e = e || window.event || e.which;
-      state.context_menu_x = e.clientX;
-      state.context_menu_y = e.clientY;
+      state.context_menu_x = payload && Number.isFinite(payload.x) ? payload.x : state.context_menu_x;
+      state.context_menu_y = payload && Number.isFinite(payload.y) ? payload.y : state.context_menu_y;
       state.context_menu_show=true
       state.context_menu_bottom_bar_display_mode = payload.mode
       state.context_menu_bottom_bar_show_target = payload.target

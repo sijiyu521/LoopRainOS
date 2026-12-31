@@ -139,153 +139,113 @@ export default {
         return min;
       } else if(offset > max){
         return max;
-      } 
+      }
       return offset;
     },
-    bottom_resize(){
-      if (this.full_windowed  || this.fixedsize) {
-        return ;
+    get_window_box(){
+      const target = this.$refs.window_mainbody
+      return {
+        left: parseFloat(target.style.left) || 0,
+        top: parseFloat(target.style.top) || 0,
+        width: parseFloat(target.style.width) || target.offsetWidth,
+        height: parseFloat(target.style.height) || target.offsetHeight,
       }
-      this.$emit("resize_start")
-      let orn_mousedown = document.onmousedown;
-      let e = e || window.event || e.which;
-      let downY = e.clientY;
-      let min = this.$refs.window_mainbody.style.top;
-      min = parseFloat(min.substr(0,min.length-2))
-      min = min + 600 - downY;
-      let max = this.fullHeight-downY;
-      let orn_height = this.$refs.window_mainbody.style.height
-      orn_height = parseFloat(orn_height.substr(0,orn_height.length-2))
-      let mouseMoveHandler = () => {
-        let e = e || window.event || e.which;
-        let moveY = e.clientY;
-        let offsetY = this.getOffset(moveY-downY,min,max);
-        this.$refs.window_mainbody.style.height = (offsetY + orn_height) + 'px';
-        this.$emit("height_changed" ,offsetY + orn_height) 
-      }
-      let mouseUpHandler = () => {
-        document.onmousemove = null;
-        document.onmouseup = null;
-        document.onmousedown = orn_mousedown;
-        this.$emit("resize_end")
-      }
-      document.onmousemove = mouseMoveHandler;
-      document.onmouseup = mouseUpHandler;
-      document.onmousedown = ()=>{};
     },
-    right_resize(){
-      if (this.full_windowed  || this.fixedsize) {
-        return ;
+    start_resize_drag(onMove, onEnd){
+      const previous_user_select = document.body.style.userSelect
+      const mouseMoveHandler = (event) => {
+        if (event.cancelable) event.preventDefault()
+        onMove(event)
       }
-      this.$emit("resize_start")
-      let orn_mousedown = document.onmousedown;
-      let e = e || window.event || e.which;
-      let downX = e.clientX;
-      let min = this.$refs.window_mainbody.style.left;
-      min = parseFloat(min.substr(0,min.length-2))
-      min = min + 680 - downX;
-      let max = this.fullWidth-downX;
-      let orn_width = this.$refs.window_mainbody.style.width
-      orn_width = parseFloat(orn_width.substr(0,orn_width.length-2))
-      let mouseMoveHandler = () => {
-        let e = e || window.event || e.which;
-        let moveX = e.clientX;
-        let offsetX = this.getOffset(moveX-downX,min,max);
-        this.$refs.window_mainbody.style.width = (offsetX + orn_width) + 'px';
-        this.$emit("width_changed" ,offsetX + orn_width) 
+      const mouseUpHandler = (event) => {
+        if (event && event.cancelable) event.preventDefault()
+        document.removeEventListener('mousemove', mouseMoveHandler)
+        document.removeEventListener('mouseup', mouseUpHandler)
+        document.body.style.userSelect = previous_user_select
+        if (onEnd) onEnd()
+        this.$emit('resize_end')
       }
-      let mouseUpHandler = () => {
-        document.onmousemove = null;
-        document.onmouseup = null;
-        document.onmousedown = orn_mousedown;
-        this.$emit("resize_end")
-      }
-      document.onmousemove = mouseMoveHandler;
-      document.onmouseup = mouseUpHandler;
-      document.onmousedown = ()=>{};
+      document.addEventListener('mousemove', mouseMoveHandler)
+      document.addEventListener('mouseup', mouseUpHandler)
+      document.body.style.userSelect = 'none'
     },
-    bottom_right_resize(){
+    bottom_resize(event){
       if (this.full_windowed || this.fixedsize) {
-        return ;
+        return;
       }
-      this.$emit("resize_start")
-      let orn_mousedown = document.onmousedown;
-      let e = e || window.event || e.which;
-      let downY = e.clientY;
-      let downX = e.clientX;
-      let minX = this.$refs.window_mainbody.style.left;
-      minX = parseFloat(minX.substr(0,minX.length-2))
-      minX = minX + 680 - downX;
-      let minY = this.$refs.window_mainbody.style.top;
-      minY = parseFloat(minY.substr(0,minY.length-2))
-      minY = minY + 600 - downY;
-      let maxX = this.fullWidth-downX;
-      let maxY = this.fullHeight-downY;
-      let orn_width = this.$refs.window_mainbody.style.width
-      orn_width = parseFloat(orn_width.substr(0,orn_width.length-2))
-      let orn_height = this.$refs.window_mainbody.style.height
-      orn_height = parseFloat(orn_height.substr(0,orn_height.length-2))
-      let mouseMoveHandler = () => {
-        let e = e || window.event || e.which;
-        let moveX = e.clientX;
-        let moveY = e.clientY;
-        let offsetX = this.getOffset(moveX-downX,minX,maxX);
-        let offsetY = this.getOffset(moveY-downY,minY,maxY);
-        this.$refs.window_mainbody.style.width = (offsetX + orn_width) + 'px';
-        this.$refs.window_mainbody.style.height = (offsetY + orn_height) + 'px';
-        this.$emit("height_changed" ,offsetY + orn_height)
-        this.$emit("width_changed" ,offsetX + orn_width)
-      }
-      let mouseUpHandler = () => {
-        document.onmousemove = null;
-        document.onmouseup = null;
-        document.onmousedown = orn_mousedown;
-        this.$emit("resize_end")
-      }
-      document.onmousemove = mouseMoveHandler;
-      document.onmouseup = mouseUpHandler;
-      document.onmousedown = ()=>{};
+      event.preventDefault()
+      this.$emit('resize_start')
+      const start_box = this.get_window_box()
+      const start_y = event.clientY
+      const min_height = 600
+      const max_height = Math.max(min_height, this.fullHeight - 75 - start_box.top)
+      this.start_resize_drag((move_event) => {
+        const height = this.getOffset(start_box.height + move_event.clientY - start_y, min_height, max_height)
+        this.$refs.window_mainbody.style.height = height + 'px'
+        this.$emit('height_changed', height)
+      })
     },
-    move_clicked(){
+    right_resize(event){
+      if (this.full_windowed || this.fixedsize) {
+        return;
+      }
+      event.preventDefault()
+      this.$emit('resize_start')
+      const start_box = this.get_window_box()
+      const start_x = event.clientX
+      const min_width = 680
+      const max_width = Math.max(min_width, this.fullWidth - start_box.left)
+      this.start_resize_drag((move_event) => {
+        const width = this.getOffset(start_box.width + move_event.clientX - start_x, min_width, max_width)
+        this.$refs.window_mainbody.style.width = width + 'px'
+        this.$emit('width_changed', width)
+      })
+    },
+    bottom_right_resize(event){
+      if (this.full_windowed || this.fixedsize) {
+        return;
+      }
+      event.preventDefault()
+      this.$emit('resize_start')
+      const start_box = this.get_window_box()
+      const start_x = event.clientX
+      const start_y = event.clientY
+      const min_width = 680
+      const min_height = 600
+      const max_width = Math.max(min_width, this.fullWidth - start_box.left)
+      const max_height = Math.max(min_height, this.fullHeight - 75 - start_box.top)
+      this.start_resize_drag((move_event) => {
+        const width = this.getOffset(start_box.width + move_event.clientX - start_x, min_width, max_width)
+        const height = this.getOffset(start_box.height + move_event.clientY - start_y, min_height, max_height)
+        this.$refs.window_mainbody.style.width = width + 'px'
+        this.$refs.window_mainbody.style.height = height + 'px'
+        this.$emit('width_changed', width)
+        this.$emit('height_changed', height)
+      })
+    },
+    move_clicked(event){
       this.$store.commit('close_side_bar')
-      this.$emit("resize_start")
+      this.$emit('resize_start')
       this.refocus()
       if (this.full_windowed) {
-        this.$emit("resize_end")
-        return ;
+        this.$emit('resize_end')
+        return;
       }
-      let orn_mousedown = document.onmousedown;
-      this.show_cursor_move = true;
-      let e = e || window.event || e.which;
-      let downY = e.clientY;
-      let downX = e.clientX;
-      let minX = -e.clientX;
-      let minY = -e.clientY;
-      let maxX = this.fullWidth;
-      let maxY = this.fullHeight;
-      let ornX = this.$refs.window_mainbody.style.left;
-      ornX = parseFloat(ornX.substr(0,ornX.length-2))
-      let ornY = this.$refs.window_mainbody.style.top;
-      ornY = parseFloat(ornY.substr(0,ornY.length-2))
-      let mouseMoveHandler = () => {
-        let e = e || window.event || e.which;
-        let moveX = e.clientX;
-        let moveY = e.clientY;
-        let offsetX = this.getOffset(moveX-downX,minX,maxX);
-        let offsetY = this.getOffset(moveY-downY,minY,maxY);
-        this.$refs.window_mainbody.style.left = offsetX + ornX + 'px';
-        this.$refs.window_mainbody.style.top = offsetY + ornY + 'px';
-      }
-      let mouseUpHandler = () => {
-        this.show_cursor_move = false;
-        document.onmousemove = null;
-        document.onmouseup = null;
-        document.onmousedown = orn_mousedown;
-        this.$emit("resize_end")
-      }
-      document.onmousemove = mouseMoveHandler;
-      document.onmouseup = mouseUpHandler;
-      document.onmousedown = ()=>{};
+      event.preventDefault()
+      this.show_cursor_move = true
+      const start_box = this.get_window_box()
+      const start_x = event.clientX
+      const start_y = event.clientY
+      const max_left = Math.max(0, this.fullWidth - start_box.width)
+      const max_top = Math.max(0, this.fullHeight - start_box.height)
+      this.start_resize_drag((move_event) => {
+        const left = this.getOffset(start_box.left + move_event.clientX - start_x, 0, max_left)
+        const top = this.getOffset(start_box.top + move_event.clientY - start_y, 0, max_top)
+        this.$refs.window_mainbody.style.left = left + 'px'
+        this.$refs.window_mainbody.style.top = top + 'px'
+      }, () => {
+        this.show_cursor_move = false
+      })
     },
     close_clicked(){
       this.closed = true

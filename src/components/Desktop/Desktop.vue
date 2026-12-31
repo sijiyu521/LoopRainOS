@@ -250,19 +250,18 @@ export default {
     vkey_pressed(key, upperscale){
       console.log(key , upperscale)
     },
-    keyboard_move_down(){
+    keyboard_move_down(event){
+      event.preventDefault()
       let orn_mousedown = document.onmousedown;
-      let e = e || window.event || e.which;
-      let downY = e.clientY;
-      let downX = e.clientX;
+      let downY = event.clientY;
+      let downX = event.clientX;
       let orn_top = this.$refs.keyboard_div.style.top;
       orn_top = parseFloat(orn_top.substr(0,orn_top.length-2))
       let orn_left = this.$refs.keyboard_div.style.left;
       orn_left = parseFloat(orn_left.substr(0,orn_left.length-2))
-      let mouseMoveHandler = () => {
-        let e = e || window.event || e.which;
-        let moveY = e.clientY;
-        let moveX = e.clientX;
+      let mouseMoveHandler = (move_event) => {
+        let moveY = move_event.clientY;
+        let moveX = move_event.clientX;
         let offsetY = moveY-downY
         let offsetX = moveX-downX
         this.$refs.keyboard_div.style.top = (orn_top + offsetY ) + 'px';
@@ -288,8 +287,8 @@ export default {
         this.$store.commit('hide_interlude')
       }, wait_time)
     },
-    bg_mr_clicked(){
-      this.$store.commit('show_context_menu')
+    bg_mr_clicked(event){
+      this.$store.commit('show_context_menu', { x: event.clientX, y: event.clientY })
     },
     deal_with_postfilename(){
       let target = this.$route.params.postfilename

@@ -262,7 +262,7 @@ export default {
     },
     mr_clicked(event, target, mode){
       event.stopPropagation()
-      this.$store.commit('show_context_menu_bottom_bar' , {'target':target, 'mode':mode})
+      this.$store.commit('show_context_menu_bottom_bar' , {'target':target, 'mode':mode, 'x':event.clientX, 'y':event.clientY})
     }
   }
 }

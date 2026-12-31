@@ -456,8 +456,8 @@ export default {
         window.alert('删除失败，请检查后端连接')
       })
     },
-    mr_clicked(){
-      this.$store.commit('show_context_menu')
+    mr_clicked(event){
+      this.$store.commit('show_context_menu', { x: event.clientX, y: event.clientY })
     }
   }
 }
