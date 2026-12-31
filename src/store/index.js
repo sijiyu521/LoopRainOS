@@ -31,6 +31,8 @@ const store = new Vuex.Store({
     scrollWidth:0,
     theme:'light',
     show_sidebar:true,
+    show_start_menu:false,
+    show_task_view:false,
     clean_messages:false,
     n_spx:60,
     n_spy:60,
@@ -57,6 +59,8 @@ const store = new Vuex.Store({
       state.window_list = []
       state.current_focus = ""
       state.current_focus_type = ""
+      state.show_start_menu = false
+      state.show_task_view = false
       sessionStorage.setItem('looprainos-role', role)
     },
     clear_role(state){
@@ -64,6 +68,8 @@ const store = new Vuex.Store({
       state.window_list = []
       state.current_focus = ""
       state.current_focus_type = ""
+      state.show_start_menu = false
+      state.show_task_view = false
       sessionStorage.removeItem('looprainos-role')
     },
     set_avatar(state, avatar){
@@ -158,6 +164,8 @@ const store = new Vuex.Store({
       api.createFile(file).catch(() => {})
     },
     open_new_window(state, payload){
+      state.show_start_menu = false
+      state.show_task_view = false
       let new_uuid = get_uuid()
       let obj = {
         uuid: new_uuid,
@@ -168,7 +176,7 @@ const store = new Vuex.Store({
       }
       if (payload.type === 'explorer') {
         obj.type = 'explorer'
-        obj.openpath = payload.openpath
+        obj.openpath = Array.isArray(payload.openpath) ? payload.openpath : []
       } else if (payload.type === 'browser') {
         obj.type='browser'
         obj.default_width= Math.min(state.fullWidth * 0.8 , 1580)
@@ -245,6 +253,14 @@ const store = new Vuex.Store({
       for (let window of state.window_list) {
         if (window.uuid === payload.uuid) {
           window.minimized = true
+          break
+        }
+      }
+    },
+    restore_window_with_uuid(state,payload){
+      for (let window of state.window_list) {
+        if (window.uuid === payload.uuid) {
+          window.minimized = false
           break
         }
       }
@@ -332,9 +348,35 @@ const store = new Vuex.Store({
     },
     change_side_bar_status(state){
       state.show_sidebar = !state.show_sidebar
+      if (state.show_sidebar) {
+        state.show_start_menu = false
+        state.show_task_view = false
+      }
     },
     close_side_bar(state){
       state.show_sidebar = false
+    },
+    toggle_start_menu(state){
+      state.show_start_menu = !state.show_start_menu
+      if (state.show_start_menu) {
+        state.show_task_view = false
+        state.show_sidebar = false
+        state.context_menu_show = false
+      }
+    },
+    close_start_menu(state){
+      state.show_start_menu = false
+    },
+    toggle_task_view(state){
+      state.show_task_view = !state.show_task_view
+      if (state.show_task_view) {
+        state.show_start_menu = false
+        state.show_sidebar = false
+        state.context_menu_show = false
+      }
+    },
+    close_task_view(state){
+      state.show_task_view = false
     },
     clean_all_messages(state){
       if (state.clean_messages === false) {
@@ -412,25 +454,33 @@ const store = new Vuex.Store({
       state.context_menu_show=false
     },
     switch_show_desktop(state){
+      state.show_start_menu = false
+      state.show_task_view = false
+      state.show_sidebar = false
+      state.context_menu_show = false
+
       if (state.window_list.length === 0) {
-        return 
+        return
       }
-      let all_minimized = true
-      for (let window of state.window_list) {
-        if (window.minimized === true) {
-          all_minimized = false
-          break
+
+      const anyVisible = state.window_list.some((window) => !window.minimized)
+      if (anyVisible) {
+        for (const window of state.window_list) {
+          window.minimized = true
+        }
+        this.commit('refresh_window_focus', {uuid:""})
+        return
+      }
+
+      let topWindow = null
+      for (const window of state.window_list) {
+        window.minimized = false
+        if (!topWindow || window.zindex > topWindow.zindex) {
+          topWindow = window
         }
       }
-      let result = false
-      if (all_minimized) {
-        result = true
-      } else {
-        result = false
-        this.commit('refresh_window_focus', {uuid:""})
-      }
-      for (let window of state.window_list) {
-        window.minimized = result
+      if (topWindow) {
+        this.commit('refresh_window_focus', {uuid: topWindow.uuid})
       }
     },
     display_article_num_changed(state, num) {

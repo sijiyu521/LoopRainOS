@@ -5,9 +5,9 @@
         <div class=" tw-absolute tw-h-full  tw-flex tw-items-center tw-justify-center" style="left:0">
           <div class="tw-w-full tw-h-full  tw-hidden sm:tw-block">
             <div class=" tw-w-full tw-h-full tw-flex tw-items-center  tw-px-2">
-              <Icon :srcc="'menu'" mode="large" @button_clicked="{}" :noamine="true" :tagcont="'Starter'"/>
-              <Icon :srcc="'desktop'" mode="large" class=" tw-ml-3" @button_clicked="{}" :noamine="true" :tagcont="'Show Desktop'" @click.native="showdesktop_clicked"/>
-              <Icon :srcc="'tasks'" mode="large" class=" tw-ml-3" @button_clicked="{}" :noamine="true" :tagcont="'Multitasking View'" @click.native="exit_full_screen"/>
+              <Icon :srcc="'menu'" mode="large" @button_clicked="start_clicked" :noamine="true" :tagcont="'Start Menu'"/>
+              <Icon :srcc="'desktop'" mode="large" class=" tw-ml-3" @button_clicked="showdesktop_clicked" :noamine="true" :tagcont="'Show Desktop'"/>
+              <Icon :srcc="'tasks'" mode="large" class=" tw-ml-3" @button_clicked="task_view_clicked" :noamine="true" :tagcont="'Multitasking View'"/>
               <div class="vl tw-mx-2"></div>
             </div>
           </div>
@@ -131,7 +131,18 @@ export default {
     PrefixZero(num, n) {
       return (Array(n).join(0) + num).slice(-n);
     },
+    close_desktop_overlays(){
+      this.$store.commit('close_start_menu')
+      this.$store.commit('close_task_view')
+    },
+    start_clicked(){
+      this.$store.commit('toggle_start_menu')
+    },
+    task_view_clicked(){
+      this.$store.commit('toggle_task_view')
+    },
     bell_clicked(){
+      this.close_desktop_overlays()
       this.$store.commit('change_side_bar_status')
     },
     arrow_clicked(){
@@ -163,6 +174,7 @@ export default {
       this.date_minute = date.getMinutes();
     },
     browser_clicked(){
+      this.close_desktop_overlays()
       if (this.has_browser) {
         if (this.window_type_all_hide_or_at_the_top({'type':'browser'})) {
           this.$store.commit('switch_global_window_show_status', {'type':'browser'})
@@ -173,6 +185,7 @@ export default {
       this.$store.commit('refresh_window_focus', {'type':'browser'})
     },
     music_clicked(){
+      this.close_desktop_overlays()
       if (this.has_music) {
         if (this.window_type_all_hide_or_at_the_top({'type':'music'})) {
           this.$store.commit('switch_global_window_show_status', {'type':'music'})
@@ -183,6 +196,7 @@ export default {
       this.$store.commit('refresh_window_focus', {'type':'music'})
     },
     settings_clicked(){
+      this.close_desktop_overlays()
       if (this.has_settings) {
         if (this.window_type_all_hide_or_at_the_top({'type':'settings'})) {
           this.$store.commit('switch_global_window_show_status', {'type':'settings'})
@@ -193,6 +207,7 @@ export default {
       this.$store.commit('refresh_window_focus', {'type':'settings'})
     },
     terminal_clicked() {
+      this.close_desktop_overlays()
       if (this.has_terminal) {
         if (this.window_type_all_hide_or_at_the_top({'type':'terminal'})) {
           this.$store.commit('switch_global_window_show_status', {'type':'terminal'})
@@ -203,6 +218,7 @@ export default {
       this.$store.commit('refresh_window_focus', {'type':'terminal'})
     },
     vscode_clicked(){
+      this.close_desktop_overlays()
       if (this.has_vscode) {
         if (this.window_type_all_hide_or_at_the_top({'type':'vscode'})) {
           this.$store.commit('switch_global_window_show_status', {'type':'vscode'})
@@ -213,6 +229,7 @@ export default {
       this.$store.commit('refresh_window_focus', {'type':'vscode'})
     },
     explorer_clicked() {
+      this.close_desktop_overlays()
       if (this.window_type_all_hide_or_at_the_top({'type':'explorer'})) {
         this.$store.commit('switch_global_window_show_status', {'type':'explorer'})
       }

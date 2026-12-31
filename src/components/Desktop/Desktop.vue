@@ -36,6 +36,8 @@
       </div>
       <BottomBar v-if="true"/>
       <SideBar/>
+      <StartMenu v-if="show_start_menu"/>
+      <TaskView v-if="show_task_view"/>
     </div>
   </div>
 </template>
@@ -44,6 +46,8 @@
 import BottomBar from './BottomBar.vue'
 import DesktopFileArray from './DesktopFileArray.vue'
 import SideBar from './SideBar.vue'
+import StartMenu from './StartMenu.vue'
+import TaskView from './TaskView.vue'
 import WindowFolder from '../WindowChildren/WindowFolder.vue'
 import WindowMusic from '../WindowChildren/WindowMusic.vue'
 import WindowVSCode from '../WindowChildren/WindowVSCode.vue'
@@ -67,6 +71,8 @@ export default {
   components: {
     BottomBar,
     SideBar,
+    StartMenu,
+    TaskView,
     WindowMusic,
     DesktopFileArray,
     WindowFolder,
@@ -93,6 +99,8 @@ export default {
     }
   },
   created(){
+    this.$store.commit('close_start_menu')
+    this.$store.commit('close_task_view')
     this.$axios.raw('map.json')
     .then((res) => {
       this.restore_local_files(res.data)
@@ -155,6 +163,12 @@ export default {
     },
     context_menu_show(){
       return this.$store.state.context_menu_show
+    },
+    show_start_menu(){
+      return this.$store.state.show_start_menu
+    },
+    show_task_view(){
+      return this.$store.state.show_task_view
     },
   },
   methods:{
@@ -237,6 +251,8 @@ export default {
     },
     background_clicked(){
       this.$store.commit('close_side_bar')
+      this.$store.commit('close_start_menu')
+      this.$store.commit('close_task_view')
       this.$store.commit('refresh_window_focus', {uuid:""})
     },
     map_add_uuid(pointer){
