@@ -106,7 +106,7 @@ export default {
       this.$store.commit('hide_context_menu')
     },
     open_project(){
-      window.open("https://space.bilibili.com/67079745", "_blank");
+      window.open("https://sijiyu521.github.io/LoopRainOS/", "_blank");
       this.$store.commit('hide_context_menu')
     },
     reload_clicked(){

@@ -93,8 +93,8 @@
                   <img src="https://github-readme-stats.vercel.app/api/top-langs?username=goodmanwen" alt="" class="tw-mt-6  tw-w-120 tw-h-72">
                 </div> -->
                 <div ref="github_page" class="tw-w-full tw-h-full tw-items-center tw-flex tw-flex-col" style="text-align:center" v-if="selected_tag_2 ==='CodeWars'">
-                  <div class=" tw-w-20 tw-h-20 tw-rounded-full tw-bg-red-50 tw-overflow-hidden tw-mt-16">
-                    <img src="../../assets/images/bilibili.png" alt="" class="tw-bg-red-500">
+                  <div class=" tw-w-20 tw-h-20 tw-rounded-full tw-overflow-hidden tw-mt-16">
+                    <img src="../../assets/images/icons/looprainos.png" alt="" class="tw-w-full tw-h-full">
                   </div>
                   <img src="https://www.codewars.com/users/GoodManWEN/badges/large" alt="" class="tw-mt-10">
                 </div>
