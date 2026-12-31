@@ -81,12 +81,20 @@
                   <div class="tw-text-lg tw-mt-2 tw-tracking-wide"> Designed for running web applications and browsing the World Wide Web. Buzhidao xieshenmele suibian xie yidian pinyin. </div>
                 </div>
                 <div class="password-settings" v-if="selected_tag_2 === 'Password'">
-                  <div class="wallpaper-title">Change administrator password</div>
-                  <input v-model="current_password" class="password-input" type="password" placeholder="Current password">
-                  <input v-model="new_password" class="password-input" type="password" placeholder="New password">
-                  <input v-model="confirm_password" class="password-input" type="password" placeholder="Confirm new password" @keyup.enter="save_password">
-                  <button class="setting-action" @click="save_password">Save password</button>
-                  <div v-if="password_message" class="tw-text-xs tw-text-gray-500">{{password_message}}</div>
+                  <template v-if="github_mode">
+                    <div class="wallpaper-title">GitHub token login</div>
+                    <div class="tw-text-sm tw-text-gray-500 tw-leading-7" style="max-width:460px;">
+                      Online mode signs in with a GitHub fine-grained token. The local administrator password can only be changed while running the local backend.
+                    </div>
+                  </template>
+                  <template v-else>
+                    <div class="wallpaper-title">Change administrator password</div>
+                    <input v-model="current_password" class="password-input" type="password" placeholder="Current password">
+                    <input v-model="new_password" class="password-input" type="password" placeholder="New password">
+                    <input v-model="confirm_password" class="password-input" type="password" placeholder="Confirm new password" @keyup.enter="save_password">
+                    <button class="setting-action" @click="save_password">Save password</button>
+                    <div v-if="password_message" class="tw-text-xs tw-text-gray-500">{{password_message}}</div>
+                  </template>
                 </div>
                 <!-- <div ref="github_page" class="tw-w-full tw-h-full tw-items-center tw-flex tw-flex-col tw-justify-center" style="text-align:center" v-if="selected_tag_2 ==='Github Stats'">
                   <img src="https://github-readme-stats.vercel.app/api?username=GoodManWEN&show_icons=true&line_height=24" alt="" class="tw-w-140 tw-h-40">
@@ -273,6 +281,9 @@ export default {
     },
     admin_username(){
       return this.$store.state.admin_username
+    },
+    github_mode(){
+      return api.isGithubMode()
     }
   },
   methods:{

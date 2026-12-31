@@ -57,6 +57,17 @@ https://<域名>/#/desktop/post/<文件名>.md
 
 构建时工作流会 checkout 私有仓库，并以 `BLOG_DIR=.blog-db/blog`、`BLOG_META_FILE=.blog-db/data/db.json` 运行 `generate.py`。页面只包含文章内容；`data/db.json` 中的管理员密码哈希、设置和私有文件不会进入公开产物。Secrets 与工作流配置见 [README-local.md](README-local.md)。
 
+### 线上管理（GitHub Token 登录）
+
+GitHub Pages 没有后端服务，因此线上站点在 `*.github.io` 域名下使用 GitHub Token 直接读写私有数据仓库，而不是把访问令牌放在服务器上：
+
+1. 在 GitHub 打开 **Settings → Developer settings → Personal access tokens → Fine-grained tokens**，新建一个 token。
+2. Repository access 选择 **Only select repositories → `LoopRainOS-Blog-Data`**。
+3. 在 Repository permissions 中把 **Contents** 设为 **Read and write**（Metadata 保持 Read-only）。
+4. 生成并复制 `github_pat_...`，在线上登录页粘贴后登录。
+
+这个 token 只保存在浏览器的 `sessionStorage` 中，关闭标签页即清除；它不会进入仓库、部署产物或任何自建服务器。线上模式通过 GitHub Token 认证，因此不能修改本地管理员密码；本地 `munei` 密码仍只用于本地后端。若需要一键“使用 GitHub 登录”的 OAuth 按钮，则仍然需要额外部署一个用于交换 OAuth code 的服务端（GitHub 的 token 换取接口不允许浏览器直接调用）。
+
 ## 音乐配置
 
 编辑 `public/musics.json`，按照现有格式配置 `vue-aplayer` 音乐播放器。音乐封面可以放在 `public/musiccovers/` 中。请只配置拥有合法分发权限的音乐资源。

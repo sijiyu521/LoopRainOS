@@ -23,6 +23,11 @@ export async function checkBackend() {
  * Migrate all localStorage data to backend
  */
 export async function migrateToBackend() {
+  if (api.isGithubMode && api.isGithubMode()) {
+    // The online database is authoritative. Do not overwrite it with whatever
+    // happened to be cached in this browser before the GitHub login.
+    return true
+  }
   if (localStorage.getItem(MIGRATED_FLAG) === 'true') {
     return true
   }

@@ -90,6 +90,32 @@ const store = new Vuex.Store({
       state.admin_username = username
       localStorage.setItem('looprainos-admin-username', username)
     },
+    apply_backend_user(state, user){
+      if (!user) return
+      if (user.username) {
+        state.admin_username = user.username
+        localStorage.setItem('looprainos-admin-username', user.username)
+      }
+      if (user.avatar) {
+        state.avatar = user.avatar
+        localStorage.setItem('looprainos-avatar', user.avatar)
+      }
+    },
+    apply_backend_settings(state, settings){
+      if (!settings) return
+      if (settings.wallpaper_mode) {
+        state.wallpaper_mode = settings.wallpaper_mode
+        localStorage.setItem('looprainos-wallpaper-mode', settings.wallpaper_mode)
+      }
+      if (settings.wallpaper_image) {
+        state.wallpaper_image = settings.wallpaper_image
+        localStorage.setItem('looprainos-wallpaper-image', settings.wallpaper_image)
+      }
+      if (settings.wallpaper_color) {
+        state.wallpaper_color = settings.wallpaper_color
+        localStorage.setItem('looprainos-wallpaper-color', settings.wallpaper_color)
+      }
+    },
     rename_file(state, payload){
       if (state.role !== 'admin' || !payload.path || !payload.name) {
         return
@@ -417,24 +443,17 @@ const store = new Vuex.Store({
      * 从后端拉取用户信息(用户名/头像)与设置(壁纸)，覆盖本地 state，
      * 实现"账号信息以服务器 db.json 为准"。
      */
-    async init_from_backend({ commit, state }) {
+    async init_from_backend({ commit }) {
       try {
         const res = await api.getMe()
         if (res.data && res.data.success) {
           const { user, settings } = res.data
           // 管理员账号信息（仅管理员角色登录后应用）
           if (user && user.role === 'admin') {
-            commit('set_admin_username', user.username || state.admin_username)
-            if (user.avatar) {
-              commit('set_avatar', user.avatar)
-            }
+            commit('apply_backend_user', user)
           }
           // 壁纸设置
-          if (settings) {
-            if (settings.wallpaper_mode) commit('set_wallpaper_mode', settings.wallpaper_mode)
-            if (settings.wallpaper_image) commit('set_wallpaper_image', settings.wallpaper_image)
-            if (settings.wallpaper_color) commit('set_wallpaper_color', settings.wallpaper_color)
-          }
+          commit('apply_backend_settings', settings)
           return true
         }
         return false

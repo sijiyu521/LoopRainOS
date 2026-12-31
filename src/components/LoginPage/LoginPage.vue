@@ -31,12 +31,19 @@
             <div ref="infinite_bar"  class="tw-absolute tw-rounded-lg " style="bottom:12px;height:38px;width:264px;left:12px" :class="{'process-animation':relay,'tw-hidden':!show_loading_bar}"> </div>
           </div>
           <div class="tw-h-full tw-flex tw-justify-center tw-items-center tw-py-3 tw-px-3" v-if="login_mode === 'admin'">
-            <input ref="password_input_bar" v-model="password" @keyup.enter="login_clicked" type="password" placeholder="Enter your password" autofocus autocomplete class="tw-w-full tw-h-full tw-rounded-lg" style="background-color:rgba(242,120,159);outline-color: rgba(242,120,159);text-align: center">
+            <input ref="password_input_bar" v-model="password" @keyup.enter="login_clicked" type="password" :placeholder="github_mode ? 'Paste GitHub Token' : 'Enter your password'" :autocomplete="github_mode ? 'off' : 'current-password'" autofocus class="tw-w-full tw-h-full tw-rounded-lg" style="background-color:rgba(242,120,159);outline-color: rgba(242,120,159);text-align: center">
           </div>
         </div>
         <button class="tw-rounded-full tw-w-12 tw-h-12 tw-mt-2 tw-bg-blue-400 tw-flex tw-items-center tw-justify-center hover:tw-bg-blue-500 tw-outline-none animate__animated" v-if="show_middle" @click="login_clicked" :class="{'animate__shakeX':button_shaking}">
           <v-icon class="tw-text-gray-100">mdi-arrow-right</v-icon>
         </button>
+        <div v-if="show_middle && github_mode && login_mode === 'admin'" class="tw-mt-3 tw-text-center tw-text-xs" style="max-width:360px;line-height:1.7;color:rgba(255,255,255,.9);">
+          <div>GitHub Token 登录 · LoopRainOS-Blog-Data · Contents 读写</div>
+          <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer" style="color:#fff;text-decoration:underline;">创建 Fine-grained Token ↗</a>
+        </div>
+        <div v-if="login_error && github_mode && login_mode === 'admin'" class="tw-mt-2 tw-px-3 tw-py-2 tw-rounded-lg tw-text-xs" style="max-width:360px;background:rgba(0,0,0,.22);color:#fff;line-height:1.6;">
+          {{ login_error }}
+        </div>
         <div v-if="!show_middle" class="tw-h-full tw-w-full  tw-flex tw-flex-row tw-flex-nowrap tw-justify-evenly tw-items-center" style="max-width:650px;min-width:300px" @click="blanker">
           <RestartButton :typename="'shutdown'" @click.native="halt_clicked"/>
           <RestartButton :typename="'restart'" @click.native="restart_clicked"/>
@@ -98,6 +105,7 @@ export default {
       // user_name:"Observer",
       user_name:"Administrator",
       password:"",
+      login_error:"",
       relay:false,
       show_loading_bar:false,
       button_shaking:false,
@@ -133,6 +141,9 @@ export default {
     },
     date_weekday_display(){
       return weekdays[this.date_weekday]
+    },
+    github_mode(){
+      return api.isGithubMode()
     }
   },
   methods:{
@@ -144,16 +155,23 @@ export default {
         this.enter_system()
         return
       }
-      // 登录只信后端：以服务器 db.json 中的账号为准
+      this.login_error = ''
+      // 本地模式校验管理员密码；GitHub Pages 模式使用 GitHub Token 直连数据仓库。
       api.login(this.$store.state.admin_username, this.password, 'admin')
       .then((res) => {
         if (res.data && res.data.success) {
           this.enter_system()
         } else {
+          if (this.github_mode) {
+            this.login_error = 'GitHub Token 无效，或没有 LoopRainOS-Blog-Data 的 Contents 读写权限。'
+          }
           this.wrong_password()
         }
       })
       .catch(() => {
+        if (this.github_mode) {
+          this.login_error = 'GitHub Token 无效，或没有 LoopRainOS-Blog-Data 的 Contents 读写权限。'
+        }
         this.wrong_password()
       })
     },
@@ -171,6 +189,7 @@ export default {
     select_login_mode(mode){
       this.login_mode = mode
       this.password = mode === 'admin' ? '' : ''
+      this.login_error = ''
       this.user_name = mode === 'admin' ? this.$store.state.admin_username : 'Guest'
       this.login_locked = false
       this.button_shaking = false
