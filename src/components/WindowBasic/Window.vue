@@ -1,5 +1,5 @@
 <template>
-  <div ref="window_mainbody" class="tw-absolute animate__animated animate__faster" :class="{'animate__zoomOut':closed,'animate__zoomOutDown':minimized,'animate__zoomIn':!minimized}" style="min-width:680px;min-height:600px;height:600px; width: 1000px;pointer-events:auto;" :style="{'top':default_top+'px','left':default_left+'px','z-index':zindex}" @click="window_clicked" @contextmenu.prevent="mr_clicked($event)">
+  <div ref="window_mainbody" class="tw-absolute animate__animated animate__faster" :class="{'animate__zoomOut':closed,'animate__zoomOutDown':minimized,'animate__zoomIn':!minimized}" style="min-width:680px;min-height:600px;pointer-events:auto;" :style="{'top':default_top+'px','left':default_left+'px','width':window_width+'px','height':window_height+'px','z-index':zindex}" @click="window_clicked" @contextmenu.prevent="mr_clicked($event)">
     <div class="tw-flex tw-justify-center tw-items-center tw-flex-nowrap tw-w-full tw-h-full tw-border tw-border-gray-500 " :style="{'box-shadow':global_focus===uuid?'0 0px 30px rgba(16,16,16,.6)':'0 0px 15px rgba(16,16,16,.3)','background-color':blacktheme?'#111111':'#f8f8f8'}" :class="{'tw-rounded-2xl':!full_windowed}">
       <WindowSider :mode="1" v-if="false"/>
       <div class="tw-flex-grow tw-flex tw-flex-col tw-justify-center tw-items-center tw-flex-nowrap tw-h-full" >
@@ -65,12 +65,14 @@ export default {
       closed:false,
       // minimized:false,
       full_windowed: false,
-      backup_width:"800px",
-      backup_height:"600px",
-      backup_top:"0px",
-      backup_left:"0px",
+      backup_width:800,
+      backup_height:600,
+      backup_top:0,
+      backup_left:0,
       default_top:60,
       default_left:60,
+      window_width:1000,
+      window_height:600,
     }
   },
   props:{
@@ -109,14 +111,16 @@ export default {
   created(){
   },
   mounted(){
-    if (this.default_width < 0) {
-      this.$refs.window_mainbody.style.width = Math.max(Math.min(1000,0.6 * this.fullWidth),680) + 'px'
-      this.$emit("width_changed" ,Math.max(Math.min(1000,0.6 * this.fullWidth),680))
-    } else {
-      this.$refs.window_mainbody.style.width = this.default_width + 'px'
-      this.$emit("width_changed" ,this.default_width)
-    }
-    this.$emit("height_changed" ,600) 
+    const initial_width = this.default_width < 0
+      ? Math.max(Math.min(1000, 0.6 * this.fullWidth), 680)
+      : this.default_width
+    this.window_width = initial_width
+    this.window_height = 600
+    // Keep the DOM style in sync immediately as well as the reactive style.
+    this.$refs.window_mainbody.style.width = initial_width + 'px'
+    this.$refs.window_mainbody.style.height = '600px'
+    this.$emit("width_changed" ,initial_width)
+    this.$emit("height_changed" ,600)
     this.default_top = this.startpos_x
     this.default_left = this.startpos_y
   },
@@ -181,6 +185,7 @@ export default {
       const max_height = Math.max(min_height, this.fullHeight - 75 - start_box.top)
       this.start_resize_drag((move_event) => {
         const height = this.getOffset(start_box.height + move_event.clientY - start_y, min_height, max_height)
+        this.window_height = height
         this.$refs.window_mainbody.style.height = height + 'px'
         this.$emit('height_changed', height)
       })
@@ -197,6 +202,7 @@ export default {
       const max_width = Math.max(min_width, this.fullWidth - start_box.left)
       this.start_resize_drag((move_event) => {
         const width = this.getOffset(start_box.width + move_event.clientX - start_x, min_width, max_width)
+        this.window_width = width
         this.$refs.window_mainbody.style.width = width + 'px'
         this.$emit('width_changed', width)
       })
@@ -217,6 +223,8 @@ export default {
       this.start_resize_drag((move_event) => {
         const width = this.getOffset(start_box.width + move_event.clientX - start_x, min_width, max_width)
         const height = this.getOffset(start_box.height + move_event.clientY - start_y, min_height, max_height)
+        this.window_width = width
+        this.window_height = height
         this.$refs.window_mainbody.style.width = width + 'px'
         this.$refs.window_mainbody.style.height = height + 'px'
         this.$emit('width_changed', width)
@@ -262,27 +270,25 @@ export default {
     },
     fullwindow_clicked(){
       if (!this.full_windowed) {
+        this.backup_width = this.window_width
+        this.backup_height = this.window_height
+        this.backup_left = this.default_left
+        this.backup_top = this.default_top
         this.full_windowed = true
-        this.backup_width = this.$refs.window_mainbody.style.width
-        this.backup_height = this.$refs.window_mainbody.style.height
-        this.backup_left = this.$refs.window_mainbody.style.left
-        this.backup_top = this.$refs.window_mainbody.style.top
-        this.$refs.window_mainbody.style.width = this.fullWidth + 'px';
-        this.$refs.window_mainbody.style.height = (this.fullHeight - 75) + 'px'
-        this.$refs.window_mainbody.style.top = 0 + 'px'
-        this.$refs.window_mainbody.style.left = 0 + 'px'
-        this.$emit("height_changed" ,this.fullHeight - 75)
-        this.$emit("width_changed" ,this.fullWidth)
+        this.window_width = this.fullWidth
+        this.window_height = this.fullHeight - 75
+        this.default_top = 0
+        this.default_left = 0
+        this.$emit("height_changed" ,this.window_height)
+        this.$emit("width_changed" ,this.window_width)
       } else {
         this.full_windowed = false
-        this.$refs.window_mainbody.style.width = this.backup_width;
-        this.$refs.window_mainbody.style.height = this.backup_height;
-        this.$refs.window_mainbody.style.top = this.backup_top;
-        this.$refs.window_mainbody.style.left = this.backup_left;
-        let targ_height = parseFloat(this.backup_height.substr(0,this.backup_height.length-2))
-        let targ_width = parseFloat(this.backup_width.substr(0,this.backup_width.length-2))
-        this.$emit("height_changed" ,targ_height)
-        this.$emit("width_changed" ,targ_width)
+        this.window_width = this.backup_width
+        this.window_height = this.backup_height
+        this.default_top = this.backup_top
+        this.default_left = this.backup_left
+        this.$emit("height_changed" ,this.window_height)
+        this.$emit("width_changed" ,this.window_width)
       }
     },
     close_side_bar(){
