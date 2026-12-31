@@ -1,91 +1,94 @@
-﻿<template>
+<template>
   <Window :startpos_x="startpos_x" :startpos_y="startpos_y" :uuid="uuid" :zindex="zindex" :default_width="default_width" :minimized="minimized" @resize_start="show_blocker=true" @resize_end="show_blocker=false">
     
     <template v-slot:header>
       <div class=" tw-ml-4 tw-font-bold tw-tracking-wider tw-flex tw-items-center tw-select-none" style="pointer-events:none;"> 
         <img src="../../assets/images/icons/browser.png" alt="" style="pointer-events:auto;" class=" tw-w-7 tw-h-7">
-        <div class=" tw-ml-4 tw-font-bold tw-tracking-wider " style="pointer-events:none;"> {{ initial_title || 'Browser' }} </div>
+        <div class=" tw-ml-4 tw-font-bold tw-tracking-wider " style="pointer-events:none;"> {{ initial_title || 'LoopRain Browser' }} </div>
       </div>
     </template>
     <template v-slot:content>
-      <div class=" tw-w-full tw-h-full tw-rounded-b-2xl tw-overflow-hidden tw-flex tw-flex-col" style="background:#dee1e6;">
+      <div class="browser-shell tw-w-full tw-h-full tw-rounded-b-2xl tw-overflow-hidden tw-flex tw-flex-col">
         <!-- Tab bar -->
-        <div class="tw-h-9 tw-flex tw-items-end tw-select-none tw-flex-shrink-0" style="background:#d7dae0;">
+        <div class="browser-tabbar tw-h-9 tw-flex tw-items-end tw-select-none tw-flex-shrink-0">
           <div class="tw-flex tw-items-end tw-overflow-x-auto tw-h-full" style="max-width:calc(100% - 60px);scrollbar-width:none;">
             <div v-for="(tab, i) in tabs" :key="tab.id"
-                 class="tw-h-8 tw-pl-3 tw-pr-2 tw-flex tw-items-center tw-gap-2 tw-rounded-t-lg tw-text-sm tw-max-w-52 tw-flex-shrink-0 tw-cursor-default"
-                 :class="i === active_tab ? 'tw-bg-white tw-text-gray-800' : 'tw-text-gray-600 hover:tw-bg-gray-300/60'"
+                 class="browser-tab tw-h-8 tw-pl-3 tw-pr-2 tw-flex tw-items-center tw-gap-2 tw-rounded-t-lg tw-text-sm tw-max-w-52 tw-flex-shrink-0 tw-cursor-default"
+                 :class="{ 'is-active': i === active_tab }"
                  @click="switch_tab(i)" @mouseup="tab_mouseup($event, i)"
                  :style="{minWidth:'110px', maxWidth:'190px'}">
-              <img v-if="tab.favicon" :src="tab.favicon" class="tw-w-4 tw-h-4 tw-flex-shrink-0" style="border-radius:2px;">
-              <v-icon v-else small style="font-size:14px;" class="tw-flex-shrink-0">mdi-earth</v-icon>
+              <img v-if="tab.favicon" :src="tab.favicon" class="tw-w-4 tw-h-4 tw-flex-shrink-0" style="border-radius:4px;" @error="on_favicon_error(tab)">
+              <BrowserIcon v-else name="globe" :size="14" class="tw-flex-shrink-0" />
               <span class="tw-truncate tw-flex-1" style="font-size:12px;line-height:1;">{{ tab.title || 'New Tab' }}</span>
-              <v-icon v-if="tabs.length > 1" class="tw-flex-shrink-0" style="font-size:14px;color:#9aa0a6;"
-                      @click.stop="close_tab(i)">mdi-close</v-icon>
+              <button v-if="tabs.length > 1" class="browser-tab-close" type="button" title="Close tab" @click.stop="close_tab(i)">
+                <BrowserIcon name="close" :size="12" :stroke-width="2" />
+              </button>
             </div>
           </div>
-          <div class="tw-w-8 tw-h-8 tw-flex tw-items-center tw-justify-center tw-rounded-lg hover:tw-bg-gray-300/70 tw-ml-1 tw-mb-0.5 tw-cursor-pointer tw-text-gray-700" title="New Tab" @click="new_tab('about:newtab')">
-            <v-icon small>mdi-plus</v-icon>
-          </div>
+          <button class="browser-new-tab tw-w-8 tw-h-8 tw-flex tw-items-center tw-justify-center tw-rounded-lg tw-ml-1 tw-mb-0.5" type="button" title="New tab" @click="new_tab('about:newtab')">
+            <BrowserIcon name="plus" :size="16" />
+          </button>
         </div>
 
         <!-- Navigation bar -->
-        <div class="tw-h-11 tw-border-t tw-border-gray-300 tw-flex tw-items-center tw-flex-shrink-0" style="background-color:#fafafa;width:100%">
-          <WindowBrowserButton :disabled="!can_go_back" :icon="'chevron-left'" class="tw-ml-2" @button_clicked="go_back"/>
-          <WindowBrowserButton :disabled="!can_go_forward" :icon="'chevron-right'" class="tw-ml-1" @button_clicked="go_forward"/>
-          <WindowBrowserButton :disabled="false" :icon="loading ? 'close' : 'refresh'" class="tw-ml-1" @button_clicked="loading ? stop_loading() : refresh()"/>
-          <WindowBrowserButton :disabled="false" :icon="'home'" class="tw-ml-1" @button_clicked="go_home"/>
-          <div class="tw-relative tw-flex-grow tw-mx-2 tw-flex tw-items-center">
-            <div class="tw-absolute tw-left-3 tw-flex tw-items-center pointer-events-none" style="color:#9aa0a6;">
-              <v-icon small v-if="!is_secure && !is_internal">mdi-alert-circle-outline</v-icon>
-              <v-icon small v-else-if="is_internal">mdi-desktop-tower</v-icon>
-              <v-icon small v-else>mdi-lock-outline</v-icon>
+        <div class="browser-toolbar tw-h-11 tw-flex tw-items-center tw-flex-shrink-0">
+          <WindowBrowserButton :disabled="!can_go_back" icon="back" class="tw-ml-2" @button_clicked="go_back"/>
+          <WindowBrowserButton :disabled="!can_go_forward" icon="forward" class="tw-ml-1" @button_clicked="go_forward"/>
+          <WindowBrowserButton :disabled="false" :icon="loading ? 'stop' : 'refresh'" class="tw-ml-1" @button_clicked="loading ? stop_loading() : refresh()"/>
+          <WindowBrowserButton :disabled="false" icon="home" class="tw-ml-1" @button_clicked="go_home"/>
+          <div class="browser-address-wrap tw-relative tw-flex-grow tw-mx-2 tw-flex tw-items-center" :class="{ 'is-focused': address_focused }">
+            <div class="browser-address-security tw-absolute tw-left-3 tw-flex tw-items-center pointer-events-none">
+              <BrowserIcon v-if="active_tab_data.show_start" name="search" :size="15" />
+              <BrowserIcon v-else-if="!is_secure && !is_internal" name="warning" :size="15" />
+              <BrowserIcon v-else-if="is_internal" name="desktop" :size="15" />
+              <BrowserIcon v-else name="lock" :size="15" />
             </div>
-            <input class="tw-w-full tw-h-9 tw-rounded-full tw-pl-9 tw-pr-10 focus:tw-bg-white tw-tracking-tight tw-outline-none tw-text-sm" style="background:#f1f3f4;color:#202124;outline-color:#4285f4;" 
+            <input class="browser-address-input tw-w-full tw-h-9 tw-rounded-full tw-pl-9 tw-pr-10 tw-tracking-tight tw-outline-none tw-text-sm" placeholder="Search or enter address"
                    v-model="address_value" @keyup.enter="address_submit" @focus="address_focused = true" @blur="sync_address_value" @input="on_address_input"/>
-            <button v-if="address_value && address_focused" class="tw-absolute tw-right-3 tw-outline-none tw-cursor-pointer" @mousedown.prevent="address_value = ''; address_focused = true">
-              <v-icon small style="color:#9aa0a6;">mdi-close-circle</v-icon>
+            <button v-if="address_value && address_focused" class="browser-address-clear tw-absolute tw-right-3 tw-outline-none tw-cursor-pointer" type="button" title="Clear address" @mousedown.prevent="address_value = ''; address_focused = true">
+              <BrowserIcon name="clear" :size="16" />
             </button>
-            <div v-if="show_suggestions" class="tw-absolute tw-left-0 tw-right-0 tw-top-10 tw-rounded-xl tw-shadow-lg tw-overflow-hidden tw-z-50" style="background:#fff;border:1px solid #e0e0e0;">
-              <div v-for="(s, si) in suggestions" :key="si" class="tw-px-4 tw-py-2 tw-flex tw-items-center tw-gap-2 tw-cursor-pointer hover:tw-bg-gray-100 tw-text-sm" style="color:#202124;" @mousedown.prevent="use_suggestion(s)">
-                <v-icon small style="color:#9aa0a6;">{{ s.suggest_type === 'bookmark' ? 'mdi-star' : (s.suggest_type === 'history' ? 'mdi-history' : 'mdi-magnify') }}</v-icon>
+            <div v-if="show_suggestions" class="browser-suggestions tw-absolute tw-left-0 tw-right-0 tw-top-10 tw-rounded-xl tw-overflow-hidden tw-z-50">
+              <div v-for="(s, si) in suggestions" :key="si" class="browser-suggestion tw-px-4 tw-py-2 tw-flex tw-items-center tw-gap-2 tw-cursor-pointer tw-text-sm" @mousedown.prevent="use_suggestion(s)">
+                <BrowserIcon :name="s.suggest_type === 'bookmark' ? 'star-filled' : (s.suggest_type === 'history' ? 'history' : 'search')" :size="14" class="browser-suggestion-icon" />
                 <span class="tw-truncate">{{ s.title }}</span>
-                <span class="tw-truncate tw-text-xs" style="color:#80868b;">{{ s.url }}</span>
+                <span class="tw-truncate tw-text-xs">{{ s.url }}</span>
               </div>
             </div>
           </div>
-          <button class="tw-w-9 tw-h-9 tw-flex tw-items-center tw-justify-center tw-outline-none tw-cursor-pointer" title="Bookmark this page" @click="toggle_bookmark">
-            <v-icon small :style="{color: is_bookmarked ? '#fbbc04' : '#5f6368'}">{{ is_bookmarked ? 'mdi-star' : 'mdi-star-outline' }}</v-icon>
+          <button class="browser-bookmark tw-w-9 tw-h-9 tw-flex tw-items-center tw-justify-center tw-cursor-pointer" type="button" title="Bookmark this page" :class="{ 'is-bookmarked': is_bookmarked }" @click="toggle_bookmark">
+            <BrowserIcon :name="is_bookmarked ? 'star-filled' : 'star'" :size="18" />
           </button>
         </div>
         <!-- Progress bar -->
-        <div class="tw-h-0.5 tw-flex-shrink-0 tw-relative" style="background:transparent;">
-          <div v-if="loading" class="tw-h-full tw-absolute tw-left-0" style="width:100%;background:#1a73e8;animation:tw-flow 1.2s infinite;"></div>
+        <div class="browser-progress tw-h-0.5 tw-flex-shrink-0 tw-relative">
+          <div v-if="loading" class="browser-progress-fill tw-h-full tw-absolute tw-left-0" style="width:100%;"></div>
         </div>
 
         <!-- Content area -->
         <div class="tw-flex-grow tw-relative tw-bg-white tw-overflow-hidden">
           <!-- Start page (new tab) -->
-          <div v-if="active_tab_data.show_start" class="tw-w-full tw-h-full tw-flex tw-flex-col tw-items-center tw-overflow-y-auto" style="background:linear-gradient(135deg,#e8eaed 0%,#f8f9fa 100%);">
-            <div class="tw-mt-10 tw-flex tw-flex-col tw-items-center">
-              <img src="../../assets/images/icons/browser.png" class="tw-w-16 tw-h-16" style="filter:drop-shadow(0 2px 6px rgba(0,0,0,.15));">
-              <h2 class="tw-mt-2 tw-text-2xl" style="color:#5f6368;font-weight:400;">New Tab</h2>
-              <div class="tw-mt-4 tw-flex tw-items-center tw-bg-white tw-rounded-full tw-shadow-md tw-px-4 tw-w-96 tw-h-10">
-                <v-icon small style="color:#9aa0a6;">mdi-magnify</v-icon>
-                <input class="tw-flex-grow tw-ml-2 tw-outline-none tw-text-sm" style="color:#202124" v-model="start_search" @keyup.enter="search_from_start" placeholder="Search the web">
+          <div v-if="active_tab_data.show_start" class="browser-start-page tw-w-full tw-h-full tw-flex tw-flex-col tw-items-center tw-overflow-y-auto">
+            <div class="browser-start-hero tw-mt-10 tw-flex tw-flex-col tw-items-center">
+              <img src="../../assets/images/icons/browser.png" class="browser-start-logo" style="width:76px;height:76px;" alt="">
+              <div class="browser-start-kicker tw-mt-3">LoopRain Browser</div>
+              <h2 class="browser-start-title tw-mt-1 tw-text-2xl">New Tab</h2>
+              <div class="browser-start-search tw-mt-5 tw-flex tw-items-center tw-rounded-full tw-px-4 tw-w-96 tw-h-11">
+                <BrowserIcon name="search" :size="17" class="browser-start-search-icon" />
+                <input class="tw-flex-grow tw-ml-2 tw-outline-none tw-text-sm" v-model="start_search" @keyup.enter="search_from_start" placeholder="Search the web">
               </div>
             </div>
-            <div class="tw-w-3/4 tw-mt-6 tw-pb-8">
-              <div class="tw-text-xs tw-mb-2 tw-pl-1" style="color:#80868b;">Quick links</div>
+            <div class="tw-w-3/4 tw-mt-8 tw-pb-8">
+              <div class="browser-section-label tw-text-xs tw-mb-3 tw-pl-1">Quick links</div>
               <div class="tw-grid tw-gap-3" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr));">
-                <div v-for="bm in bookmarks" :key="bm.id" class="tw-flex tw-flex-col tw-items-center tw-py-4 tw-rounded-xl tw-cursor-pointer hover:tw-bg-white hover:tw-shadow-sm tw-transition-all" @click="open_bookmark(bm)">
-                  <div class="tw-w-11 tw-h-11 tw-rounded-full tw-flex tw-items-center tw-justify-center tw-shadow-sm" :style="{background: bm.color || '#1a73e8'}">
-                    <span style="color:#fff;font-weight:600;font-size:18px;">{{ (bm.title || '?')[0].toUpperCase() }}</span>
+                <div v-for="(bm, bi) in bookmarks" :key="bm.id" class="browser-quick-link tw-flex tw-flex-col tw-items-center tw-py-4 tw-rounded-xl tw-cursor-pointer" @click="open_bookmark(bm)">
+                  <div class="browser-quick-link-icon tw-w-11 tw-h-11 tw-rounded-full tw-flex tw-items-center tw-justify-center" :style="{ background: bookmark_color(bm, bi) }">
+                    <span style="color:#fff;font-weight:700;font-size:18px;">{{ (bm.title || '?')[0].toUpperCase() }}</span>
                   </div>
-                  <div class="tw-text-xs tw-mt-2 tw-truncate tw-w-full tw-text-center" style="color:#202124;">{{ bm.title }}</div>
+                  <div class="browser-quick-link-title tw-text-xs tw-mt-2 tw-truncate tw-w-full tw-text-center">{{ bm.title }}</div>
                 </div>
-                <div v-if="bookmarks.length === 0" class="tw-col-span-full tw-text-center tw-text-sm tw-py-8" style="color:#80868b;">
-                  No bookmarks yet — visit a page and click the ☆ to save it.
+                <div v-if="bookmarks.length === 0" class="browser-empty tw-col-span-full tw-text-center tw-text-sm tw-py-8">
+                  No bookmarks yet. Open a page and click the star to save it.
                 </div>
               </div>
             </div>
@@ -96,20 +99,20 @@
             <iframe ref="iframe_main" :key="active_tab_data.iframe_key" :src="active_tab_data.src" frameborder="0" class="tw-w-full tw-h-full" @load="on_frame_load"></iframe>
 
             <!-- Error overlay (covers the failed iframe) -->
-            <div v-if="active_tab_data.error" class="tw-absolute tw-inset-0 tw-flex tw-flex-col tw-items-center tw-justify-center" style="background:#fff;">
-              <v-icon style="font-size:56px;color:#dadce0;">mdi-alert-circle-outline</v-icon>
-              <h3 class="tw-mt-3 tw-text-xl" style="color:#202124;">This page can't be displayed</h3>
-              <p class="tw-mt-2 tw-text-sm tw-px-8 tw-text-center" style="color:#5f6368;">{{ active_tab_data.error }}</p>
+            <div v-if="active_tab_data.error" class="browser-error tw-absolute tw-inset-0 tw-flex tw-flex-col tw-items-center tw-justify-center">
+              <BrowserIcon name="warning" :size="56" :stroke-width="1.4" class="browser-error-icon" />
+              <h3 class="browser-error-title tw-mt-3 tw-text-xl">This page can't be displayed</h3>
+              <p class="browser-error-copy tw-mt-2 tw-text-sm tw-px-8 tw-text-center">{{ active_tab_data.error }}</p>
               <div class="tw-mt-5 tw-flex tw-gap-3">
-                <button class="tw-px-4 tw-py-2 tw-rounded tw-text-sm tw-font-medium hover:tw-shadow" style="background:#1a73e8;color:#fff;" @click="refresh">Reload</button>
-                <button class="tw-px-4 tw-py-2 tw-rounded tw-text-sm tw-font-medium" style="background:#f1f3f4;color:#1a73e8;" @click="go_home">Home</button>
+                <button class="browser-primary-button tw-px-4 tw-py-2 tw-rounded-lg tw-text-sm tw-font-medium" type="button" @click="refresh">Reload</button>
+                <button class="browser-secondary-button tw-px-4 tw-py-2 tw-rounded-lg tw-text-sm tw-font-medium" type="button" @click="go_home">Home</button>
               </div>
             </div>
 
             <!-- Loading overlay (sits above the iframe while it loads) -->
-            <div v-else-if="active_tab_data.loading_page" class="tw-absolute tw-inset-0 tw-flex tw-flex-col tw-items-center tw-justify-center" style="background:#fff;">
-              <v-progress-circular indeterminate color="#1a73e8" :size="42" :width="3"></v-progress-circular>
-              <p class="tw-mt-4 tw-text-sm" style="color:#80868b;">Loading {{ active_tab_data.display_url }}…</p>
+            <div v-else-if="active_tab_data.loading_page" class="browser-loading tw-absolute tw-inset-0 tw-flex tw-flex-col tw-items-center tw-justify-center">
+              <v-progress-circular indeterminate color="#3f63f5" :size="42" :width="3"></v-progress-circular>
+              <p class="browser-loading-copy tw-mt-4 tw-text-sm">Loading {{ active_tab_data.display_url }}…</p>
             </div>
           </div>
         </div>
@@ -125,10 +128,12 @@
 <script>
 import Window from '../WindowBasic/Window.vue'
 import WindowBrowserButton from './WindowBrowserButton.vue'
+import BrowserIcon from './BrowserIcon.vue'
 
 const PROXY_PREFIX = '/api/proxy?url='
 const HOME_URL = 'https://www.bing.com/search?q=LoopRainOS'
 const SEARCH_URL = (q) => `https://www.bing.com/search?q=${encodeURIComponent(q)}`
+const BOOKMARK_COLORS = ['#4f7df3', '#ff8a65', '#f2b84b', '#59b58b', '#9b8afb', '#f47aa6']
 
 function guid() {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
@@ -139,6 +144,7 @@ export default {
   components: {
     Window,
     WindowBrowserButton,
+    BrowserIcon,
   },
   data(){
     return {
@@ -242,6 +248,21 @@ export default {
       } catch (e) {
         return u
       }
+    },
+    on_favicon_error(tab){
+      if (tab) tab.favicon = ''
+    },
+    bookmark_color(bm, index){
+      const stored = bm && bm.color
+      if (stored && BOOKMARK_COLORS.includes(stored)) {
+        return stored
+      }
+      const seed = String((bm && (bm.id || bm.title)) || index)
+      let hash = 0
+      for (let i = 0; i < seed.length; i++) {
+        hash = ((hash * 31) + seed.charCodeAt(i)) >>> 0
+      }
+      return BOOKMARK_COLORS[hash % BOOKMARK_COLORS.length]
     },
 
     /* ---------- tabs ---------- */
@@ -405,12 +426,11 @@ export default {
       if (idx >= 0) {
         this.bookmarks.splice(idx, 1)
       } else {
-        const colors = ['#1a73e8','#ea4335','#fbbc04','#34a853','#a142f4','#fa7b17']
         this.bookmarks.unshift({
           id: guid(),
           title: t.title || this.parse_title_from_url(t.url),
           url: t.url,
-          color: colors[this.bookmarks.length % colors.length],
+          color: BOOKMARK_COLORS[this.bookmarks.length % BOOKMARK_COLORS.length],
         })
       }
       localStorage.setItem('looprainos-bookmarks', JSON.stringify(this.bookmarks))
@@ -489,11 +509,313 @@ export default {
 </script>
 
 <style scoped>
-.bg-b11 {
-  background-color:#f1f3f4
+.browser-shell {
+  --browser-ink: #273247;
+  --browser-muted: #7b879b;
+  --browser-placeholder: #9aa6b9;
+  --browser-line: #dde5f0;
+  --browser-accent: #3f63f5;
+  --browser-accent-strong: #304fdc;
+  --browser-accent-soft: #edf3ff;
+  --browser-tabbar: #e6ebf3;
+  --browser-toolbar: #f6f8fc;
+  --browser-paper: #ffffff;
+  --browser-gold: #f0b44a;
+  background: #edf1f7;
+  color: var(--browser-ink);
 }
-@keyframes tw-flow {
+
+.browser-shell button,
+.browser-shell input {
+  font-family: inherit;
+}
+
+.browser-tabbar {
+  background: var(--browser-tabbar);
+}
+
+.browser-tab {
+  color: var(--browser-muted);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.browser-tab:hover {
+  background: rgba(255, 255, 255, 0.5);
+  color: #46536a;
+}
+
+.browser-tab.is-active {
+  background: var(--browser-paper);
+  color: var(--browser-ink);
+  box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.browser-tab-close {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #99a5b8;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.browser-tab-close:hover {
+  background: var(--browser-accent-soft);
+  color: var(--browser-accent);
+}
+
+.browser-new-tab {
+  border: 0;
+  background: transparent;
+  color: var(--browser-muted);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.browser-new-tab:hover {
+  background: rgba(255, 255, 255, 0.65);
+  color: var(--browser-accent);
+}
+
+.browser-toolbar {
+  background: var(--browser-toolbar);
+  border-top: 1px solid var(--browser-line);
+}
+
+.browser-address-wrap {
+  background: var(--browser-paper);
+  border: 1px solid var(--browser-line);
+  border-radius: 999px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.browser-address-wrap.is-focused {
+  border-color: #9bb1ff;
+  box-shadow: 0 0 0 3px rgba(63, 99, 245, 0.11);
+}
+
+.browser-address-security {
+  color: #95a1b4;
+}
+
+.browser-address-input {
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--browser-ink);
+}
+
+.browser-address-input::placeholder {
+  color: var(--browser-placeholder);
+}
+
+.browser-address-clear {
+  padding: 0;
+  display: flex;
+  border: 0;
+  background: transparent;
+  color: var(--browser-placeholder);
+  transition: color 0.15s ease;
+}
+
+.browser-address-clear:hover {
+  color: var(--browser-ink);
+}
+
+.browser-suggestions {
+  background: var(--browser-paper);
+  border: 1px solid var(--browser-line);
+  box-shadow: 0 14px 36px rgba(39, 50, 71, 0.14);
+}
+
+.browser-suggestion {
+  color: var(--browser-ink);
+}
+
+.browser-suggestion:hover {
+  background: var(--browser-accent-soft);
+}
+
+.browser-suggestion-icon {
+  color: var(--browser-muted);
+}
+
+.browser-suggestion:hover .browser-suggestion-icon {
+  color: var(--browser-accent);
+}
+
+.browser-suggestion > span:last-child {
+  margin-left: auto;
+  max-width: 45%;
+  color: var(--browser-placeholder);
+}
+
+.browser-bookmark {
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #8b97aa;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.browser-bookmark:hover {
+  background: var(--browser-accent-soft);
+  color: var(--browser-gold);
+}
+
+.browser-bookmark.is-bookmarked {
+  color: var(--browser-gold);
+}
+
+.browser-progress {
+  background: transparent;
+}
+
+.browser-progress-fill {
+  background: linear-gradient(90deg, #7bb8ff, var(--browser-accent));
+  animation: browser-flow 1.2s infinite;
+}
+
+@keyframes browser-flow {
   0% { transform: translateX(-100%); }
   100% { transform: translateX(100%); }
+}
+
+.browser-start-page {
+  background:
+    radial-gradient(760px 420px at 50% -18%, rgba(122, 181, 255, 0.26), transparent 70%),
+    linear-gradient(160deg, #f8fbff 0%, #eef5ff 52%, #f7f9fd 100%);
+}
+
+.browser-start-logo {
+  filter: drop-shadow(0 10px 20px rgba(63, 99, 245, 0.16));
+}
+
+.browser-start-kicker {
+  color: var(--browser-accent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.browser-start-title {
+  color: var(--browser-ink);
+  font-weight: 600;
+  letter-spacing: -0.6px;
+}
+
+.browser-start-search {
+  background: var(--browser-paper);
+  border: 1px solid var(--browser-line);
+  box-shadow: 0 12px 30px rgba(63, 99, 245, 0.08);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.browser-start-search:focus-within {
+  border-color: #9bb1ff;
+  box-shadow: 0 0 0 3px rgba(63, 99, 245, 0.1), 0 12px 30px rgba(63, 99, 245, 0.1);
+}
+
+.browser-start-search-icon {
+  color: var(--browser-muted);
+}
+
+.browser-start-search input {
+  background: transparent;
+  color: var(--browser-ink);
+}
+
+.browser-start-search input::placeholder {
+  color: var(--browser-placeholder);
+}
+
+.browser-section-label {
+  color: var(--browser-placeholder);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.browser-quick-link {
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid transparent;
+  transition: transform 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.browser-quick-link:hover {
+  background: var(--browser-paper);
+  border-color: var(--browser-line);
+  box-shadow: 0 10px 24px rgba(39, 50, 71, 0.08);
+  transform: translateY(-2px);
+}
+
+.browser-quick-link-icon {
+  box-shadow: 0 4px 12px rgba(39, 50, 71, 0.14);
+}
+
+.browser-quick-link-title {
+  color: #3c4860;
+}
+
+.browser-empty {
+  color: var(--browser-placeholder);
+}
+
+.browser-error {
+  background: var(--browser-paper);
+}
+
+.browser-error-icon {
+  color: #c7d0de;
+}
+
+.browser-error-title {
+  color: var(--browser-ink);
+  font-weight: 600;
+}
+
+.browser-error-copy {
+  color: var(--browser-muted);
+}
+
+.browser-primary-button {
+  border: 0;
+  background: var(--browser-accent);
+  color: #ffffff;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.browser-primary-button:hover {
+  background: var(--browser-accent-strong);
+}
+
+.browser-secondary-button {
+  border: 0;
+  background: #eef2fa;
+  color: var(--browser-accent);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.browser-secondary-button:hover {
+  background: #e2eafa;
+}
+
+.browser-loading {
+  background: var(--browser-paper);
+}
+
+.browser-loading-copy {
+  color: var(--browser-placeholder);
 }
 </style>

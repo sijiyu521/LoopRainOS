@@ -1,60 +1,89 @@
 <template>
-  <div class=" tw-w-9 tw-h-9">
-    <button class=" tw-bg-mygray-b3 tw-w-full tw-h-full tw-flex tw-justify-center tw-items-center tw-rounded-lg tw-border tw-border-gray-300 tw-outline-none" :class="{'hover:tw-bg-mygray-b1':!disabled,}" v-if="mode===0" @click="button_clicked">
-      
-      <v-icon :class="{'tw-text-mygray-b9':!disabled,'tw-text-mygray-b10':disabled}">mdi-{{icon}}</v-icon>
-    </button>  
-    <div v-if="mode === 1" class="hover:tw-bg-mygray-b3 tw-w-full tw-h-full tw-flex tw-justify-center tw-items-center tw-rounded-lg">
-      <v-icon style="color:#5f6368" small>mdi-{{icon}}</v-icon>
-    </div>
-  </div>
-  
+  <button
+    class="browser-tool-button"
+    type="button"
+    :disabled="disabled"
+    :title="title"
+    @click="button_clicked"
+  >
+    <BrowserIcon :name="icon" :size="18" :stroke-width="1.75" />
+  </button>
 </template>
 
 <script>
+import BrowserIcon from './BrowserIcon.vue'
+
+const TITLES = {
+  back: 'Back',
+  forward: 'Forward',
+  refresh: 'Reload',
+  stop: 'Stop loading',
+  home: 'Home',
+}
 
 export default {
   name: 'WindowBrowserButton',
   components: {
+    BrowserIcon,
   },
-  data(){
-    return {
-    
-    }
-  },
-  props:{
-    mode:{
-      type:Number,
-      default:0,
+  props: {
+    disabled: {
+      type: Boolean,
+      default: false,
     },
-    disabled:{
-      type:Boolean,
-      default:false,
+    icon: {
+      type: String,
+      default: 'globe',
     },
-    icon:{
-      type:String,
-      default:"",
-    }
   },
-  created(){
+  computed: {
+    title() {
+      return TITLES[this.icon] || ''
+    },
   },
-  mounted(){
-    
-  },
-  watch:{
-  },
-  computed:{
-  },
-  methods:{
-    button_clicked(){
+  methods: {
+    button_clicked() {
       if (this.disabled) {
-        return 
+        return
       }
       this.$emit('button_clicked')
-    }
-  }
+    },
+  },
 }
 </script>
 
 <style scoped>
+.browser-tool-button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #46516b;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.browser-tool-button:hover:not(:disabled) {
+  background: #e7eefb;
+  color: #3551d4;
+}
+
+.browser-tool-button:active:not(:disabled) {
+  background: #dbe6fb;
+}
+
+.browser-tool-button:focus-visible {
+  outline: 2px solid #6b8cff;
+  outline-offset: 1px;
+}
+
+.browser-tool-button:disabled {
+  color: #b8c2d4;
+  cursor: default;
+}
 </style>
