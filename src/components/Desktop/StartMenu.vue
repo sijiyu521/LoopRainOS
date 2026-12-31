@@ -87,6 +87,15 @@ export default {
         return
       }
 
+      if (app.type === 'markdown') {
+        this.$store.commit('open_new_window', {
+          type: 'markdown',
+          source: 'blog',
+          is_new: true,
+        })
+        return
+      }
+
       const matches = this.$store.state.window_list.filter((item) => item.type === app.type)
       if (matches.length) {
         let target = matches[0]

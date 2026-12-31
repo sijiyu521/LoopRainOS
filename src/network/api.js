@@ -83,6 +83,38 @@ function githubModeEnabled() {
   return host.endsWith('.github.io') || host === 'munei.top' || host === 'www.munei.top'
 }
 
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      const result = String(reader.result || '')
+      const separator = result.indexOf(',')
+      resolve(separator >= 0 ? result.slice(separator + 1) : result)
+    }
+    reader.onerror = () => reject(reader.error || new Error('Unable to read file'))
+    reader.readAsDataURL(file)
+  })
+}
+
+async function uploadFromComputer(file, kind) {
+  if (!file) throw new Error('File is required')
+  const data = await fileToBase64(file)
+  const payload = {
+    name: file.name || 'file',
+    data,
+    contentType: file.type || 'application/octet-stream',
+    kind,
+  }
+  if (!githubModeEnabled()) {
+    return request.post({ url: `${API_BASE}/uploads`, data: payload })
+  }
+  const service = getGithubService()
+  const result = kind === 'file'
+    ? await service.uploadFile(payload)
+    : await service.uploadAttachment(payload)
+  return { data: { success: true, ...result } }
+}
+
 async function githubLogin(token) {
   const clean = String(token || '').trim()
   if (!clean) {
@@ -260,6 +292,14 @@ const api = {
     }
     await getGithubService().deletePost(filename)
     return { data: { success: true } }
+  },
+
+  // Uploads and blog attachments
+  async uploadAttachment(file) {
+    return uploadFromComputer(file, 'attachment')
+  },
+  async uploadFile(file) {
+    return uploadFromComputer(file, 'file')
   },
 
   // Import existing data

@@ -243,6 +243,18 @@ class GitHubDataStore {
       }
     }
 
+    if (draft.uploads) {
+      for (const [uploadPath, upload] of draft.uploads) {
+        if (!uploadPath || uploadPath.indexOf('uploads/') !== 0 || uploadPath.indexOf('..') !== -1 || uploadPath.indexOf('\\') !== -1) {
+          throw new GitHubStoreError(`Refusing to write invalid upload path: ${uploadPath}`, 500)
+        }
+        if (!upload || typeof upload.content !== 'string') {
+          throw new GitHubStoreError(`Upload ${uploadPath} has no content`, 500)
+        }
+        changes.push({ path: uploadPath, content: upload.content, encoding: upload.encoding || 'base64' })
+      }
+    }
+
     return changes
   }
 
@@ -252,7 +264,7 @@ class GitHubDataStore {
         if (change.content === null) return null
         const blob = await this._api('POST', this._repoPath('/git/blobs'), {
           content: change.content,
-          encoding: 'utf-8',
+          encoding: change.encoding || 'utf-8',
         })
         if (!blob || !blob.sha) {
           throw new GitHubStoreError(`GitHub did not create a blob for ${change.path}`, 502)
@@ -299,6 +311,7 @@ class GitHubDataStore {
       const draft = {
         db: clone(base.db),
         files: new Map(base.files),
+        uploads: new Map(),
       }
       const result = await mutator(draft)
       normalizeDb(draft.db)

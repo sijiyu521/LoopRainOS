@@ -264,6 +264,9 @@ export default {
       if (val === 'Blog') {
         this.load_blog_posts()
       }
+    },
+    '$store.state.blog_revision'(){
+      this.load_blog_posts()
     }
   },
   computed:{
@@ -392,28 +395,20 @@ export default {
       }).catch(() => { this.blog_posts = [] })
     },
     start_new_post(){
-      this.editing = true
-      this.editing_existing = false
-      this.editing_filename = ''
-      this.editing_title = ''
-      this.editing_content = ''
-      this.blog_message = ''
+      this.$store.commit('open_new_window', {
+        type: 'markdown',
+        source: 'blog',
+        is_new: true,
+      })
     },
     edit_post(post){
-      this.editing = true
-      this.editing_existing = true
-      this.editing_filename = post.filename
-      this.editing_title = post.title || ''
-      this.editing_content = post.content || ''
-      this.blog_message = ''
-      // 已加载 content 则直接用，否则从后端拉全文
-      if (!this.editing_content) {
-        api.getBlogPost(post.filename).then((res) => {
-          if (res.data && res.data.success && res.data.post) {
-            this.editing_content = res.data.post.content || ''
-          }
-        }).catch(() => {})
-      }
+      this.$store.commit('open_new_window', {
+        type: 'markdown',
+        source: 'blog',
+        filename: post.filename,
+        initial_title: post.title || '',
+        is_new: false,
+      })
     },
     cancel_edit(){
       this.editing = false

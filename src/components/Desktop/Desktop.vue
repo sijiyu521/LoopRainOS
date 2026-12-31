@@ -19,6 +19,7 @@
         <WindowMusic v-if="item.type==='music'" :uuid='item.uuid' :startpos_x="item.spx" :startpos_y="item.spy" :zindex="item.zindex" :default_width="item.default_width" :default_height="item.default_height" :fixedsize="item.fixedsize" :minimized="item.minimized"/>
         <WindowSetting v-if="item.type==='settings'" :uuid='item.uuid' :startpos_x="item.spx" :startpos_y="item.spy" :zindex="item.zindex" :minimized="item.minimized"/>
         <WindowTerminal v-if="item.type==='terminal'" :uuid='item.uuid' :startpos_x="item.spx" :startpos_y="item.spy" :zindex="item.zindex" :minimized="item.minimized"/>
+        <WindowMarkdown v-if="item.type==='markdown'" :uuid="item.uuid" :startpos_x="item.spx" :startpos_y="item.spy" :zindex="item.zindex" :default_width="item.default_width" :minimized="item.minimized" :source="item.source" :filename="item.filename" :filesrc="item.filesrc" :initial_title="item.initial_title" :is_new="item.is_new"/>
       </div>
     </div>
     <div ref="realbackground" class="tw-absolute tw-w-full tw-h-full realbackground" style="top:0;left:0" @contextmenu.prevent="bg_mr_clicked">
@@ -56,6 +57,7 @@ import WindowMediaPlayer from '../WindowChildren/WindowMediaPlayer.vue'
 import WindowBrowser from '../WindowChildren/WindowBrowser.vue'
 import WindowSetting from '../WindowChildren/WindowSetting.vue'
 import WindowTerminal from '../WindowChildren/WindowTerminal.vue'
+import WindowMarkdown from '../WindowChildren/WindowMarkdown.vue'
 import KeyBoard from '../Keyboard/KeyBoard.vue'
 import KeyBoardMoveIcon from '../Keyboard/KeyBoardMoveIcon.vue'
 import ContextMenu from '../ContextMenu/ContextMenu.vue'
@@ -82,6 +84,7 @@ export default {
     WindowBrowser,
     WindowSetting,
     WindowTerminal,
+    WindowMarkdown,
     KeyBoard,
     KeyBoardMoveIcon,
     ContextMenu,

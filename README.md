@@ -8,7 +8,10 @@ LoopRainOS 是一个基于 Vue 的 WebOS 项目，将轻量的桌面系统体验
 
 - 仿 Deepin 风格的桌面、壁纸、侧边栏和任务栏
 - 支持移动、缩放、最大化、最小化和关闭窗口
-- 文件管理器、浏览器、终端、音乐播放器、设置和文本查看器
+- 文件管理器、浏览器、终端、音乐播放器、设置、Markdown 编辑器和文本查看器
+- 使用开源 EasyMDE（MIT）的独立 Markdown 编辑器，支持实时预览、新建/编辑文章和保存
+- Markdown 编辑器可上传附件并自动插入图片/文件链接，文章附件随 Pages 一起发布
+- 文件管理器支持上传本机文件到私有数据仓库，并在树中立即显示
 - 音乐播放器支持直接选择电脑上的音频文件或音乐文件夹
 - 根据 `blog/` 目录生成完整虚拟文件系统，文件管理器支持前进/后退/主页和分类视图
 - 支持 Markdown 文章渲染和文章直达链接
@@ -56,7 +59,7 @@ https://<域名>/#/desktop/post/<文件名>.md
 - 私有数据仓库 `LoopRainOS-Blog-Data` 更新后发送的 `blog-data-updated` 事件
 - 手动触发或每日定时兜底
 
-构建时工作流会 checkout 私有仓库，并以 `BLOG_DIR=.blog-db/blog`、`BLOG_META_FILE=.blog-db/data/db.json` 运行 `generate.py`。页面只包含文章内容；`data/db.json` 中的管理员密码哈希、设置和私有文件不会进入公开产物。Secrets 与工作流配置见 [README-local.md](README-local.md)。
+构建时工作流会 checkout 私有仓库，并以 `BLOG_DIR=.blog-db/blog`、`BLOG_META_FILE=.blog-db/data/db.json`、`BLOG_UPLOADS_DIR=.blog-db/uploads` 运行 `generate.py`。页面只包含文章内容；`data/db.json` 中的管理员密码哈希、设置和私有文件不会进入公开产物。Secrets 与工作流配置见 [README-local.md](README-local.md)。
 
 ### 线上管理（GitHub Token 登录）
 
@@ -75,14 +78,27 @@ GitHub Pages 没有后端服务，因此线上站点在 `*.github.io` 域名下�
 
 浏览器安全策略要求每次打开页面后由你主动选择一次文件或文件夹；播放列表保存在当前会话中，刷新页面后需要重新选择。支持的格式取决于浏览器，通常包括 MP3、M4A、AAC、FLAC、WAV、OGG 和 WebM。
 
+## Markdown 编辑器与附件
+
+- 从开始菜单打开 **Markdown**，或在设置 → Blog 中编辑/新建文章，也可以在文件管理器里双击 `.md` 文件打开。
+- 编辑器基于开源 [EasyMDE](https://github.com/Ionaru/easy-markdown-editor)（MIT），支持标题、列表、引用、链接、实时预览、并排预览和全屏。
+- 新建文章时需要填写以 `.md` 结尾的文件名；保存会写入私有数据仓库并触发 Pages 重新构建。
+- 编辑器顶部的 **Attach**（或工具栏回形针）可以选择本机的图片或任意文件。上传后会写入私有仓库 `uploads/`，并自动在光标处插入：
+  - 图片：`![文件名](uploads/文件名)`
+  - 其他文件：`[文件名](uploads/文件名)`
+- 文件管理器左侧的 **Upload files** 可以上传任意文件。文件同样写入私有仓库 `uploads/`，同时记录在 `data/db.json` 的文件列表中，上传后会立即出现在文件管理器和桌面。
+- 目前单个上传文件限制为 18 MB。GitHub 写入由登录用的 Fine-grained Token 完成，仍然只保存在当前浏览器会话中。
+- Pages 工作流会把私有仓库的 `uploads/` 复制到站点根目录的 `uploads/`，所以文章里的相对链接可以直接使用。上传后需要等 Pages 构建完成，公开页面中的图片才会出现。
+
 ## 技术栈
 
-Vue 2、Vue Router、Vuex、Vuetify、Tailwind CSS、Axios、Markdown-it Vue、Vue APlayer 和 Vue CLI。
+Vue 2、Vue Router、Vuex、Vuetify、Tailwind CSS、Axios、Markdown-it Vue、Vue APlayer、EasyMDE（CodeMirror）和 Vue CLI。
 
 ## 目录结构
 
 ```text
 blog/       映射到虚拟文件系统的 Markdown 内容
+uploads/    私有数据仓库中的博客附件与本机上传文件（构建时复制到公开产物）
 public/     静态资源、生成数据、音乐和封面
 src/        Vue 应用、组件、路由、状态管理和插件
 server/     可选的 GitHub 数据库 API 服务

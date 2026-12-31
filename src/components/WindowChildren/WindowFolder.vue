@@ -38,6 +38,8 @@
             <WindowFolderIcon  :icon="'harddisk'" :text="'Root'" @click.native="sidebar_click('Root')"/>
             <div style="width:100%;height:2px;background-color:#efefef;margin-top:1px;margin-bottom:1px"></div>
             <WindowFolderIcon  :icon="'earth'" :text="'Network'" @click.native="sidebar_click('Network')"/>
+            <div v-if="$store.state.role === 'admin'" style="width:100%;height:2px;background-color:#efefef;margin-top:1px;margin-bottom:1px"></div>
+            <WindowFolderIcon v-if="$store.state.role === 'admin'" :icon="'upload'" :text="'Upload files'" @click.native="choose_upload"/>
           </div>
           <div class="tw-h-full tw-select-none" style="width:1px">
             <WindowSider :mode="1" @mousedown.native="right_resize" />
@@ -92,8 +94,9 @@
             </div>
           </div>
           <div class=" tw-flex-none tw-h-6 tw-w-full tw-rounded-br-2xl tw-flex tw-justify-center tw-items-center tw-text-sm tw-text-gray-900">
-            {{current_dir_list.length}} Items
+            {{current_dir_list.length}} Items<span v-if="upload_status"> · {{upload_status}}</span>
           </div>
+          <input ref="upload_input" type="file" multiple class="folder-upload-input" style="display:none" @change="on_upload_selected">
         </div>
       </div>
     </template>
@@ -105,6 +108,7 @@ import Window from '../WindowBasic/Window.vue'
 import WindowFolderIcon from './WindowFolderIcon.vue'
 import WindowFolderSlider from './WindowFolderSlider.vue'
 import WindowSider from '../WindowBasic/WindowSider.vue'
+import api from '../../network/api'
 
 export default {
   name: 'WindowFolder',
@@ -136,6 +140,8 @@ export default {
       root_view_title:'Home',
       history_paths:[],
       history_index:-1,
+      upload_status:'',
+      upload_revision:0,
     }
   },
   props: {
@@ -189,6 +195,7 @@ export default {
       }
     },
     current_dir_list() {
+      void this.upload_revision
       if (!Array.isArray(this.filemap) || !Array.isArray(this.open_openpath)) {
         return []
       }
@@ -477,6 +484,36 @@ export default {
         this.navigate_to([], true)
       }
     },
+    choose_upload(){
+      if (this.$refs.upload_input) {
+        this.$refs.upload_input.click()
+      }
+    },
+    async on_upload_selected(event){
+      const files = Array.from(event.target.files || [])
+      event.target.value = ''
+      if (!files.length) return
+      this.view_mode = 'All'
+      this.root_view_title = 'Home'
+      this.upload_status = 'Uploading...'
+      let uploaded = 0
+      for (const file of files) {
+        try {
+          const res = await api.uploadFile(file)
+          const data = res.data || {}
+          if (!data.success || !data.file) throw new Error('Upload failed')
+          this.$store.commit('add_filemap_entry', data.file)
+          this.upload_revision += 1
+          uploaded += 1
+          this.upload_status = 'Uploaded ' + data.file.name
+        } catch (error) {
+          this.upload_status = 'Upload failed: ' + (error.message || 'unknown error')
+          return
+        }
+      }
+      this.navigate_to([], true)
+      this.upload_status = uploaded === 1 ? 'Uploaded 1 file' : `Uploaded ${uploaded} files`
+    },
     item_oneClick(val){
       const item = this.current_dir_list[val]
       if (!item) return
@@ -499,6 +536,8 @@ export default {
             filesrc: item.path,
             filename: item.name,
             size: item.size,
+            uploaded: item.uploaded,
+            url: item.url,
           })
         } else {
           this.navigate_to(this.open_openpath.concat([item.name]), true)

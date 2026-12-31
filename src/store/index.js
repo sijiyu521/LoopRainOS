@@ -52,6 +52,7 @@ const store = new Vuex.Store({
     context_menu_bottom_bar_display_mode:false,
     context_menu_bottom_bar_show_target:'terminal',
     display_article_num:0,
+    blog_revision:0,
   },
   mutations: {
     set_role(state, role){
@@ -163,6 +164,15 @@ const store = new Vuex.Store({
       localStorage.setItem('looprainos-custom-files', JSON.stringify(custom_files))
       api.createFile(file).catch(() => {})
     },
+    add_filemap_entry(state, file){
+      if (!file || !file.path) return
+      if (!Array.isArray(state.filemap)) state.filemap = []
+      if (state.filemap.some((item) => item && item.path === file.path)) return
+      state.filemap.push(file)
+    },
+    bump_blog_revision(state){
+      state.blog_revision += 1
+    },
     open_new_window(state, payload){
       state.show_start_menu = false
       state.show_task_view = false
@@ -191,13 +201,40 @@ const store = new Vuex.Store({
         obj.type="settings"
       } else if (payload.type === 'terminal') {
         obj.type="terminal"
+      } else if (payload.type === 'markdown') {
+        obj.type = 'markdown'
+        obj.source = payload.source || 'blog'
+        obj.filesrc = payload.filesrc || ''
+        obj.filename = payload.filename || ''
+        obj.initial_title = payload.initial_title || ''
+        obj.is_new = payload.is_new === true || !payload.filename
+        obj.default_width = Math.min(state.fullWidth * 0.82, 1240)
       } else if (payload.type === 'vscode') {
-        // 博客文章(.md,非本地 localStorage 文件):在系统浏览器中打开阅读页
         let isLocalFile = payload.filesrc && payload.filesrc.indexOf('local:') === 0
+        let isUploaded = payload.uploaded === true || (payload.filesrc && payload.filesrc.indexOf('uploads/') === 0)
         let isMarkdown = payload.filename && /\.md$/i.test(payload.filename)
         let isImage = payload.filename && /\.(png|jpe?g|gif|webp|bmp|svg|ico)$/i.test(payload.filename)
         let isMedia = payload.filename && /\.(mp3|m4a|wav|ogg|flac|aac|mp4|webm|ogv|mov|m4v)$/i.test(payload.filename)
-        if (isImage) {
+        if (isUploaded && isImage) {
+          obj.type = 'image'
+          obj.filesrc = payload.url || payload.filesrc
+          obj.filename = payload.filename
+          obj.size = payload.size
+          obj.default_width = Math.min(state.fullWidth * 0.75, 860)
+          obj.default_height = 600
+        } else if (isUploaded && isMedia) {
+          obj.type = 'media'
+          obj.filesrc = payload.url || payload.filesrc
+          obj.filename = payload.filename
+          obj.size = payload.size
+          obj.default_width = Math.min(state.fullWidth * 0.75, 860)
+          obj.default_height = 560
+        } else if (isUploaded) {
+          obj.type = 'browser'
+          obj.default_width = Math.min(state.fullWidth * 0.8, 1580)
+          obj.initial_src = payload.url || payload.filesrc
+          obj.initial_title = payload.filename || 'Uploaded file'
+        } else if (isImage) {
           obj.type = 'image'
           obj.filesrc = payload.filesrc
           obj.filename = payload.filename
@@ -211,11 +248,14 @@ const store = new Vuex.Store({
           obj.size = payload.size
           obj.default_width = Math.min(state.fullWidth * 0.75, 860)
           obj.default_height = 560
-        } else if (payload.filesrc && !isLocalFile && isMarkdown) {
-          obj.type = 'browser'
-          obj.default_width = Math.min(state.fullWidth * 0.8, 1580)
-          obj.initial_src = '/#/blog/post/' + encodeURIComponent(payload.filename)
-          obj.initial_title = 'LoopRain 博客'
+        } else if (isMarkdown) {
+          obj.type = 'markdown'
+          obj.source = isLocalFile ? 'local' : 'blog'
+          obj.filesrc = payload.filesrc || ''
+          obj.filename = payload.filename || ''
+          obj.initial_title = payload.title || ''
+          obj.is_new = false
+          obj.default_width = Math.min(state.fullWidth * 0.82, 1240)
         } else {
           obj.type="vscode"
           obj.filesrc=payload.filesrc

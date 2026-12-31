@@ -1,6 +1,7 @@
 import os
 import json
 import datetime
+import shutil
 
 BLOG_META = {}
 
@@ -92,6 +93,8 @@ def mywalk(directory, append_pointer, header, copy_target):
 
 root = os.path.abspath(os.environ.get('BLOG_DIR', './blog'))
 copy_target = os.path.abspath(os.environ.get('PUBLIC_DIR', 'public'))
+uploads_source = os.environ.get('BLOG_UPLOADS_DIR')
+uploads_target = os.path.join(copy_target, 'uploads')
 
 meta_file = os.environ.get('BLOG_META_FILE')
 if meta_file and os.path.exists(meta_file):
@@ -108,6 +111,11 @@ for files in os.walk(copy_target):
 for rm_file in files:
     if rm_file not in protect_file_list:
         os.remove(os.path.join(copy_target, rm_file))
+
+# copy uploaded attachments before building the static map
+shutil.rmtree(uploads_target, ignore_errors=True)
+if uploads_source and os.path.isdir(uploads_source):
+    shutil.copytree(uploads_source, uploads_target)
 
 # copy
 root_struct = []

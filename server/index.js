@@ -241,6 +241,17 @@ function main() {
       },
     },
     {
+      method: 'POST',
+      path: '/api/uploads',
+      handler: async ({ req, body }) => {
+        requireAdmin(req)
+        if (body.kind === 'file') {
+          return { success: true, ...(await service.uploadFile(body)) }
+        }
+        return { success: true, ...(await service.uploadAttachment(body)) }
+      },
+    },
+    {
       method: 'GET',
       path: '/api/blog/posts',
       handler: async () => ({ success: true, posts: await service.listPosts() }),

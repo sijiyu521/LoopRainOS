@@ -5,7 +5,10 @@ LoopRainOS is a Vue-based WebOS that brings a lightweight desktop experience to 
 ## Features
 
 - Deepin-inspired desktop interface with wallpapers, sidebar, taskbar, and window management
-- Windowed file manager, browser, terminal, music player, settings, and text viewer
+- Windowed file manager, browser, terminal, music player, settings, Markdown editor, and text viewer
+- A standalone Markdown editor powered by open-source EasyMDE (MIT), with preview and save support
+- Upload blog attachments from the editor and insert image/file links automatically
+- Upload local files from the file manager into the private data repository
 - Nested virtual directories generated from the `blog` folder
 - Markdown article rendering with direct article routes
 - Local browser storage for supported user settings and content changes
@@ -51,12 +54,13 @@ Browsers require you to choose the files or folder again after a page reload; th
 
 ## Technology
 
-Vue 2, Vue Router, Vuex, Vuetify, Tailwind CSS, Axios, Markdown-it Vue, Vue APlayer, and Vue CLI.
+Vue 2, Vue Router, Vuex, Vuetify, Tailwind CSS, Axios, Markdown-it Vue, Vue APlayer, EasyMDE (CodeMirror), and Vue CLI.
 
 ## Project structure
 
 ```text
 blog/       Markdown content exposed by the virtual file system
+uploads/    Blog attachments and uploads in the private data repository, copied to the public build
 public/     Static assets, generated file data, music, and covers
 src/        Vue application, components, router, store, and plugins
 docs/       Generated production output

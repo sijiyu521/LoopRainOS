@@ -1,5 +1,6 @@
 'use strict'
 
+const crypto = require('node:crypto')
 const {
   parseMarkdownMeta,
   stripExtension,
@@ -63,6 +64,50 @@ function normalizeSettings(updates) {
     normalized[key] = value
   }
   return normalized
+}
+
+const MAX_UPLOAD_BYTES = 18 * 1024 * 1024
+
+function sanitizeStoredName(originalName) {
+  const raw = String(originalName || 'file').split(/[\\/]/).pop() || 'file'
+  const extensionMatch = raw.match(/\.[A-Za-z0-9]{1,10}$/)
+  const extension = extensionMatch ? extensionMatch[0].toLowerCase() : ''
+  const stemSource = extension ? raw.slice(0, -extension.length) : raw
+  const stem = stemSource
+    .replace(/[^A-Za-z0-9_-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 60) || 'file'
+  return `${Date.now().toString(36)}-${crypto.randomBytes(4).toString('hex')}-${stem}${extension}`.toLowerCase()
+}
+
+function prepareUpload(payload) {
+  if (!isPlainObject(payload)) throw new HttpError(400, 'upload payload must be a JSON object')
+  const cleanName = String(payload.name || 'file').split(/[\\/]/).pop().replace(/[\u0000-\u001f]/g, '').slice(0, 200) || 'file'
+  const data = typeof payload.data === 'string' ? payload.data : ''
+  if (!data) throw new HttpError(400, 'upload data is required')
+  if (data.length > Math.ceil(MAX_UPLOAD_BYTES * 4 / 3) + 1024) {
+    throw new HttpError(413, 'File is too large (max 18 MB)')
+  }
+  let buffer
+  try {
+    buffer = Buffer.from(data, 'base64')
+  } catch (error) {
+    throw new HttpError(400, 'upload data must be valid base64')
+  }
+  if (!buffer || buffer.length > MAX_UPLOAD_BYTES) {
+    throw new HttpError(413, 'File is too large (max 18 MB)')
+  }
+  const storedName = sanitizeStoredName(cleanName)
+  const path = `uploads/${storedName}`
+  return {
+    name: cleanName,
+    stored_name: storedName,
+    path,
+    url: path,
+    size: buffer.length,
+    content_type: String(payload.contentType || 'application/octet-stream').slice(0, 120),
+  }
 }
 
 function fileTimestampToSeconds(value, fallback = 0) {
@@ -356,6 +401,47 @@ class DatabaseService {
       delete draft.db.blog_meta[safeName]
       return {}
     }, `blog: delete ${safeName}`)
+  }
+
+  async uploadAttachment(payload) {
+    const upload = prepareUpload(payload)
+    await this.store.write((draft) => {
+      draft.uploads.set(upload.path, { content: payload.data, encoding: 'base64' })
+      return null
+    }, `uploads: add ${upload.name}`)
+    return {
+      name: upload.name,
+      stored_name: upload.stored_name,
+      url: upload.url,
+      size: upload.size,
+      content_type: upload.content_type,
+    }
+  }
+
+  async uploadFile(payload) {
+    const upload = prepareUpload(payload)
+    return this.store.write((draft) => {
+      draft.uploads.set(upload.path, { content: payload.data, encoding: 'base64' })
+      const file = {
+        name: upload.name,
+        path: upload.path,
+        url: upload.url,
+        size: upload.size,
+        lastedittime: Math.floor(Date.now() / 1000),
+        fileuuid: 'upload:' + upload.stored_name,
+        uploaded: true,
+        content_type: upload.content_type,
+      }
+      draft.db.files.push(file)
+      return {
+        name: upload.name,
+        stored_name: upload.stored_name,
+        url: upload.url,
+        size: upload.size,
+        content_type: upload.content_type,
+        file,
+      }
+    }, `files: upload ${upload.name}`)
   }
 
   async importData(payload) {

@@ -71,6 +71,8 @@ export default {
                 filesrc: loop_item.path,
                 filename: loop_item.name,
                 size: loop_item.size,
+                uploaded: loop_item.uploaded,
+                url: loop_item.url,
               })
             }
           }

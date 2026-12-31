@@ -59,6 +59,7 @@ jobs:
         env:
           BLOG_DIR: .blog-db/blog
           BLOG_META_FILE: .blog-db/data/db.json
+          BLOG_UPLOADS_DIR: .blog-db/uploads
         run: python generate.py
 
       - name: Build static site

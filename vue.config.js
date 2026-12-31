@@ -1,5 +1,6 @@
+const path = require('path')
+
 module.exports = {
- 
   publicPath: './',
   
 
@@ -24,6 +25,15 @@ module.exports = {
     },
   },
   productionSourceMap: false,
+  configureWebpack: {
+    resolve: {
+      alias: {
+        // typo-js 2 ships an ESM entry using import.meta, which webpack 4 cannot
+        // parse. Force the CommonJS build for the spell-checker dependency.
+        'typo-js$': path.resolve(__dirname, 'node_modules/typo-js/typo.js'),
+      },
+    },
+  },
   pwa: {
     iconPaths: {
       favicon32: 'favicon.ico',

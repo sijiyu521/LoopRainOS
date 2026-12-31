@@ -5,6 +5,7 @@ export const START_APPS = [
   { type: 'music', name: 'Music', icon: 'music' },
   { type: 'vscode', name: 'Code', icon: 'vscode' },
   { type: 'terminal', name: 'Terminal', icon: 'shell' },
+  { type: 'markdown', name: 'Markdown', icon: 'markdown', adminOnly: true },
   { type: 'settings', name: 'Settings', icon: 'settings', adminOnly: true },
 ]
 
@@ -23,6 +24,7 @@ const ICONS_BY_TYPE = {
   vscode: 'vscode',
   settings: 'settings',
   terminal: 'shell',
+  markdown: 'markdown',
   image: 'paint',
   media: 'music',
 }
@@ -39,6 +41,7 @@ export function appNameForWindow(item) {
     vscode: 'Code',
     settings: 'Settings',
     terminal: 'Terminal',
+    markdown: 'Markdown',
     image: 'Image Viewer',
     media: 'Media Player',
   }
@@ -58,5 +61,6 @@ export function titleForWindow(item) {
   if (item.type === 'music') return 'Music'
   if (item.type === 'settings') return 'Settings'
   if (item.type === 'terminal') return 'Terminal'
+  if (item.type === 'markdown') return item.filename || 'Untitled.md'
   return item.type || 'Window'
 }
